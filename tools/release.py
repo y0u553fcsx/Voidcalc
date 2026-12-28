@@ -86,7 +86,7 @@ def main() -> None:
 
     sums = dist / "SHA256SUMS.txt"
     sums.write_text(
-        "".join(f"{sha256(p)}  {p.name}\n" for p in (setup, portable)), encoding="utf-8"
+        "".join(f"{sha256(p)}  {p.name}\n" for p in (setup, portable)), encoding="utf-8", newline="\n"
     )
     for p in (setup, portable, sums):
         print(f"{p.relative_to(ROOT)}  {p.stat().st_size / 1e6:.1f} MB")

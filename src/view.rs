@@ -191,7 +191,7 @@ pub fn result(t: &Type, r: &Shown, radix: u32, z: f32, s: &Setup) -> Tb {
             text(t, &group_int(&v, radix), z)
         }
         Out::One(Val::C(c)) => complex(t, c, r.form, r.mixed, r.polar, z, s),
-        Out::One(Val::M(m)) => text(t, &format!("{}×{} matrix", m.r, m.c), z),
+        Out::One(Val::M(m)) => text(t, &crate::lang::tf("{r}×{c} matrix", &[("r", &m.r.to_string()), ("c", &m.c.to_string())]), z),
         Out::One(Val::V(v)) => {
             let mut b = vec![text(t, "(", z)];
             for (i, n) in v.iter().enumerate() {

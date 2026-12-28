@@ -1,66 +1,81 @@
 //! Drawing: colours, text, shapes and icons on a pixel buffer, in logical units.
 
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
 use fontdue::{Font, FontSettings};
 use tiny_skia::*;
 
+use crate::lang::{self, shape, LANGS};
+use crate::themes::THEMES;
 use crate::typeset::{Ink, Tb};
 
 pub type Rgb = [u8; 3];
 
-/// Colours of the light and dark appearance.
+/// The colours a frame is drawn with.
 #[derive(Clone, Copy, PartialEq)]
 pub struct Theme {
     pub dark: bool,
+    /// The window, behind the panel that holds the page.
     pub back: Rgb,
     pub panel: Rgb,
     pub number: Rgb,
     pub function: Rgb,
+    /// The chosen one of several choices.
+    pub raised: Rgb,
     pub line: Rgb,
     pub text: Rgb,
     pub dim: Rgb,
+    pub faint: Rgb,
+    /// What is switched on. Nothing else is coloured.
     pub accent: Rgb,
     pub on_accent: Rgb,
 }
 
-pub const ACCENTS: [(&str, Rgb, Rgb); 5] = [
-    ("Blue", [76, 194, 255], [0, 103, 192]),
-    ("Violet", [184, 160, 255], [107, 70, 193]),
-    ("Green", [108, 214, 150], [16, 124, 65]),
-    ("Orange", [255, 170, 92], [196, 84, 10]),
-    ("Pink", [255, 145, 190], [191, 30, 105]),
+/// Accent colours to use instead of the theme's own, for dark and light.
+pub const ACCENTS: [(Rgb, Rgb); 6] = [
+    ([0; 3], [0; 3]),
+    ([150, 110, 255], [107, 70, 193]),
+    ([60, 180, 110], [16, 124, 65]),
+    ([255, 150, 60], [196, 84, 10]),
+    ([240, 90, 160], [191, 30, 105]),
+    ([64, 160, 255], [0, 103, 192]),
 ];
 
+pub fn hex(c: u32) -> Rgb {
+    [(c >> 16) as u8, (c >> 8) as u8, c as u8]
+}
+/// `a` moved `k` of the way to `b`.
+pub fn mix(a: Rgb, b: Rgb, k: f32) -> Rgb {
+    [0, 1, 2].map(|i| (a[i] as f32 * (1.0 - k) + b[i] as f32 * k).round() as u8)
+}
+fn luma(c: Rgb) -> f32 {
+    (0.2126 * c[0] as f32 + 0.7152 * c[1] as f32 + 0.0722 * c[2] as f32) / 255.0
+}
+
 impl Theme {
-    pub fn new(dark: bool, accent: usize) -> Theme {
-        let a = ACCENTS[accent.min(ACCENTS.len() - 1)];
-        if dark {
-            Theme {
-                dark,
-                back: [32, 32, 32],
-                panel: [44, 44, 44],
-                number: [59, 59, 59],
-                function: [50, 50, 50],
-                line: [58, 58, 58],
-                text: [255, 255, 255],
-                dim: [165, 165, 165],
-                accent: a.1,
-                on_accent: [0, 0, 0],
-            }
-        } else {
-            Theme {
-                dark,
-                back: [243, 243, 243],
-                panel: [250, 250, 250],
-                number: [255, 255, 255],
-                function: [249, 249, 249],
-                line: [222, 222, 222],
-                text: [27, 27, 27],
-                dim: [98, 98, 98],
-                accent: a.2,
-                on_accent: [255, 255, 255],
-            }
+    pub fn new(theme: usize, dark: bool, accent: usize) -> Theme {
+        let t = &THEMES[theme.min(THEMES.len() - 1)];
+        let [back, panel, text, body, faint, own, ..] = if dark { t.dark } else { t.light }.map(hex);
+        let accent = match ACCENTS.get(accent) {
+            Some(a) if accent > 0 => [a.1, a.0][dark as usize],
+            _ => own,
+        };
+        let ink = |k| mix(panel, text, k);
+        Theme {
+            dark,
+            back,
+            panel,
+            number: ink(if dark { 0.09 } else { 0.075 }),
+            function: ink(if dark { 0.035 } else { 0.03 }),
+            raised: if dark { ink(0.16) } else { mix(panel, [255; 3], 0.8) },
+            line: ink(0.11),
+            text,
+            // Many themes write body text as strongly as headings.
+            dim: if body == text { mix(text, panel, 0.3) } else { body },
+            faint,
+            accent,
+            on_accent: if luma(accent) > 0.6 { [16; 3] } else { [255; 3] },
         }
     }
 }
@@ -72,11 +87,18 @@ struct Glyph {
     px: Vec<u8>,
 }
 
-/// The typeface and its rasterised glyphs.
+/// The typefaces and their rasterised glyphs: Inter in two weights, then what it lacks.
 pub struct Type {
-    fonts: [Font; 2],
-    cache: HashMap<(bool, char, u32), Glyph>,
+    cache: HashMap<(usize, char, u32), Glyph>,
 }
+
+const FONTS: [&[u8]; 5] = [
+    include_bytes!("../assets/Inter-Regular.ttf"),
+    include_bytes!("../assets/Inter-SemiBold.ttf"),
+    include_bytes!("../assets/NotoSansArabic.ttf"),
+    include_bytes!("../assets/NotoSansSC.ttf"),
+    include_bytes!("../assets/NotoSansJP.ttf"),
+];
 
 impl Default for Type {
     fn default() -> Self {
@@ -86,23 +108,55 @@ impl Default for Type {
 
 impl Type {
     pub fn new() -> Type {
-        let load = |b: &[u8]| Font::from_bytes(b, FontSettings::default()).expect("embedded font");
-        Type {
-            fonts: [
-                load(include_bytes!("../assets/Inter-Regular.ttf")),
-                load(include_bytes!("../assets/Inter-SemiBold.ttf")),
-            ],
-            cache: HashMap::new(),
+        Type { cache: HashMap::new() }
+    }
+    /// Loaded when first needed, so unused scripts cost no memory.
+    fn font(&self, i: usize) -> &'static Font {
+        static LOADED: [OnceLock<Font>; FONTS.len()] = [const { OnceLock::new() }; FONTS.len()];
+        LOADED[i].get_or_init(|| Font::from_bytes(FONTS[i], FontSettings::default()).expect("embedded font"))
+    }
+    /// The font to draw a character with.
+    fn pick(&self, bold: bool, c: char) -> usize {
+        let has = |i: usize| self.font(i).lookup_glyph_index(c) != 0;
+        match c as u32 {
+            0x600..=0x6ff | 0xfe70..=0xfeff if has(2) => 2,
+            // Chinese and Japanese share characters but write some of them differently.
+            0x2e80.. => {
+                let order = if LANGS[lang::get()].0 == "ja" { [4, 3] } else { [3, 4] };
+                order.into_iter().find(|i| has(*i)).unwrap_or(bold as usize)
+            }
+            _ => bold as usize,
         }
     }
     pub fn advance(&self, bold: bool, c: char, size: f32) -> f32 {
-        self.fonts[bold as usize].metrics(c, size).advance_width
+        self.font(self.pick(bold, c)).metrics(c, size).advance_width
     }
     pub fn width(&self, bold: bool, s: &str, size: f32) -> f32 {
-        s.chars().map(|c| self.advance(bold, c, size)).sum()
+        shape(s).chars().map(|c| self.advance(bold, c, size)).sum()
     }
     pub fn has(&self, c: char) -> bool {
-        self.fonts[0].lookup_glyph_index(c) != 0
+        self.font(self.pick(false, c)).lookup_glyph_index(c) != 0
+    }
+    /// Break text into lines no wider than `w`.
+    pub fn wrap(&self, s: &str, size: f32, w: f32) -> Vec<String> {
+        let mut out = vec![String::new()];
+        // Chinese and Japanese may break anywhere, other scripts at spaces.
+        let mut parts: Vec<String> = vec![];
+        for c in s.chars() {
+            match parts.last_mut() {
+                Some(p) if (c as u32) < 0x2e80 && !p.ends_with(' ') => p.push(c),
+                _ => parts.push(c.into()),
+            }
+        }
+        for p in parts {
+            let line = out.last_mut().expect("never empty");
+            if !line.is_empty() && self.width(false, &(line.clone() + p.trim_end()), size) > w {
+                out.push(p);
+            } else {
+                line.push_str(&p);
+            }
+        }
+        out
     }
 }
 
@@ -142,6 +196,8 @@ pub struct Art<'a> {
     pub t: &'a mut Type,
     pub th: Theme,
     pub k: f32,
+    /// In right-to-left languages: left plus right edge of the area being mirrored.
+    pub mirror: Option<f32>,
     ox: f32,
     oy: f32,
 }
@@ -176,22 +232,29 @@ impl<'a> Art<'a> {
         if t.cache.len() > 6000 {
             t.cache.clear();
         }
-        Art { px, t, th, k, ox: 0.0, oy: 0.0 }
+        Art { px, t, th, k, mirror: None, ox: 0.0, oy: 0.0 }
     }
     /// The same surface, borrowed again.
     pub fn again(&mut self, th: Theme) -> Art<'_> {
-        Art { px: self.px, t: self.t, th, k: self.k, ox: self.ox, oy: self.oy }
+        Art { px: self.px, t: self.t, th, k: self.k, mirror: self.mirror, ox: self.ox, oy: self.oy }
     }
     fn at(&self) -> Transform {
         Transform::from_scale(self.k, self.k).post_translate(self.ox, self.oy)
     }
+    /// Where a rectangle really goes.
+    pub fn place(&self, r: Rect) -> Rect {
+        match self.mirror {
+            Some(m) => Rect { x: m - r.x - r.w, ..r },
+            None => r,
+        }
+    }
     pub fn fill(&mut self, r: Rect, q: f32, c: Rgb, a: f32) {
-        let Some(p) = round_rect(r, q) else { return };
+        let Some(p) = round_rect(self.place(r), q) else { return };
         let paint = Paint { shader: Shader::SolidColor(rgba(c, a)), anti_alias: true, ..Default::default() };
         self.px.fill_path(&p, &paint, FillRule::Winding, self.at(), None);
     }
     pub fn frame(&mut self, r: Rect, q: f32, c: Rgb, a: f32, w: f32) {
-        if let Some(p) = round_rect(r, q) {
+        if let Some(p) = round_rect(self.place(r), q) {
             self.stroke(&p, c, a, w);
         }
     }
@@ -203,10 +266,11 @@ impl<'a> Art<'a> {
     pub fn line(&mut self, pts: &[(f32, f32)], c: Rgb, a: f32, w: f32) {
         let mut p = PathBuilder::new();
         for (i, (x, y)) in pts.iter().enumerate() {
+            let x = self.mirror.map_or(*x, |m| m - x);
             if i == 0 {
-                p.move_to(*x, *y)
+                p.move_to(x, *y)
             } else {
-                p.line_to(*x, *y)
+                p.line_to(x, *y)
             }
         }
         if let Some(p) = p.finish() {
@@ -219,8 +283,10 @@ impl<'a> Art<'a> {
     #[allow(clippy::too_many_arguments)]
     fn char(&mut self, bold: bool, c: char, size: f32, x: f32, base: f32, col: Rgb, a: f32) {
         let size = (size * self.k).min(400.0);
-        let font = &self.t.fonts[bold as usize];
-        let g = self.t.cache.entry((bold, c, size.to_bits())).or_insert_with(|| {
+        let f = self.t.pick(bold, c);
+        self.t.font(f);
+        let font = self.t.font(f);
+        let g = self.t.cache.entry((f, c, size.to_bits())).or_insert_with(|| {
             let (m, px) = font.rasterize(c, size);
             Glyph { x: m.xmin, y: -(m.height as i32) - m.ymin, w: m.width, px }
         });
@@ -244,11 +310,16 @@ impl<'a> Art<'a> {
     }
     /// Plain text; returns the x after it.
     pub fn text(&mut self, bold: bool, s: &str, size: f32, mut x: f32, base: f32, c: Rgb) -> f32 {
+        let s = shape(s);
+        let end = x + s.chars().map(|c| self.t.advance(bold, c, size)).sum::<f32>();
+        if let Some(m) = self.mirror {
+            x = m - end;
+        }
         for ch in s.chars() {
             self.char(bold, ch, size, x, base, c, 1.0);
             x += self.t.advance(bold, ch, size);
         }
-        x
+        end
     }
     pub fn right(&mut self, bold: bool, s: &str, size: f32, x: f32, base: f32, c: Rgb) {
         let w = self.t.width(bold, s, size);
@@ -274,6 +345,9 @@ impl<'a> Art<'a> {
     }
     /// Laid-out math with its axis at `y`.
     pub fn math(&mut self, b: &Tb, x: f32, y: f32, c: Rgb) {
+        // Formulas read from left to right everywhere.
+        let mirror = self.mirror.take();
+        let x = mirror.map_or(x, |m| m - x - b.w);
         for i in &b.ink {
             match i {
                 Ink::Glyph { c: ch, size, x: gx, base } => {
@@ -290,9 +364,11 @@ impl<'a> Art<'a> {
                 }
             }
         }
+        self.mirror = mirror;
     }
     /// Draw into `r` only: whatever `f` paints outside is dropped.
     pub fn clipped(&mut self, r: Rect, f: impl FnOnce(&mut Art)) {
+        let r = self.place(r);
         let (pw, ph) = (self.px.width() as i32, self.px.height() as i32);
         let x0 = ((r.x * self.k + self.ox).round() as i32).clamp(0, pw);
         let y0 = ((r.y * self.k + self.oy).round() as i32).clamp(0, ph);
@@ -310,6 +386,7 @@ impl<'a> Art<'a> {
             t: self.t,
             th: self.th,
             k: self.k,
+            mirror: self.mirror,
             ox: self.ox - x0 as f32,
             oy: self.oy - y0 as f32,
         };
@@ -322,6 +399,13 @@ impl<'a> Art<'a> {
 
     /// A line icon centred at a point, `s` units across.
     pub fn icon(&mut self, name: &str, cx: f32, cy: f32, s: f32, c: Rgb) {
+        let (cx, name) = match (self.mirror, name) {
+            (Some(m), "left") => (m - cx, "right"),
+            (Some(m), "right") => (m - cx, "left"),
+            (Some(m), "arrow") => (m - cx, "arrow-right"),
+            (Some(m), n) => (m - cx, n),
+            (None, n) => (cx, n),
+        };
         let u = s / 20.0;
         let (x0, y0) = (cx - s / 2.0, cy - s / 2.0);
         let mut n: Vec<f32> = vec![];
@@ -363,7 +447,7 @@ impl<'a> Art<'a> {
             n.clear();
         }
         if let Some(p) = p.finish() {
-            self.stroke(&p, c, 1.0, (s * 0.068).max(1.0));
+            self.stroke(&p, c, 1.0, (s * 0.066).max(0.9));
         }
     }
 }
@@ -408,27 +492,71 @@ fn icon_path(name: &str) -> &'static str {
         "pressure" => "10 10 7.4 O 10 10 M 6.4 6.8 L 6.2 13.8 M 13.8 13.8 L",
         "angle" => "15.5 3.5 M 3.5 16.5 17 16.5 L 3.5 16.5 7 -47 0 A",
         "fuel" => "4 17 M 4 3 11.5 3 11.5 17 L 2.5 17 M 13 17 L 4 8.5 M 11.5 8.5 L 11.5 10.5 M 14 10.5 14 14 16.8 14 16.8 7 14 4.5 L",
-        "settings" => "10 10 2.7 O 10 10 6 O 10 1.8 M 10 4 L 10 16 M 10 18.2 L 1.8 10 M 4 10 L 16 10 M 18.2 10 L 4.2 4.2 M 5.7 5.7 L 14.3 14.3 M 15.8 15.8 L 15.8 4.2 M 14.3 5.7 L 5.7 14.3 M 4.2 15.8 L",
+        "settings" => "10 10 2.6 O 8.4 2.6 M 11.6 2.6 12.1 4.7 13.7 5.6 15.8 5 17.4 7.7 15.9 9.2 15.9 10.8 17.4 12.3 15.8 15 13.7 14.4 12.1 15.3 11.6 17.4 8.4 17.4 7.9 15.3 6.3 14.4 4.2 15 2.6 12.3 4.1 10.8 4.1 9.2 2.6 7.7 4.2 5 6.3 5.6 7.9 4.7 L Z",
+        "arrow" => "16.5 10 M 3.5 10 L 8.5 5 M 3.5 10 8.5 15 L",
+        "arrow-right" => "3.5 10 M 16.5 10 L 11.5 5 M 16.5 10 11.5 15 L",
+        "search" => "9 9 5.4 O 13 13 M 16.8 16.8 L",
+        "palette" => "10 17 M 6.5 16.1 4 13.6 3 10 4 6.4 6.5 3.9 10 3 13.5 3.7 16 5.6 17 8.4 16.2 10.8 14.2 11.8 12.2 11.8 11.2 12.6 11.1 13.8 11.7 14.9 11.4 16.3 10 17 L Z 6.4 9.6 0.6 O 8.6 6.4 0.6 O 12.4 6.6 0.6 O",
+        "keyboard" => "3.7 5 M 16.3 5 17.6 6.3 17.6 13.7 16.3 15 3.7 15 2.4 13.7 2.4 6.3 L Z 5.8 8.4 M 5.8 8.5 L 8.6 8.4 M 8.6 8.5 L 11.4 8.4 M 11.4 8.5 L 14.2 8.4 M 14.2 8.5 L 7 11.8 M 13 11.8 L",
+        "info" => "10 10 7 O 10 9.2 M 10 13.4 L 10 6.6 M 10 6.7 L",
+        "min" => "5 10 M 15 10 L",
+        "max" => "5.8 5.2 M 14.2 5.2 14.8 5.8 14.8 14.2 14.2 14.8 5.8 14.8 5.2 14.2 5.2 5.8 L Z",
+        "restore" => "5 7.4 M 12.6 7.4 12.6 15 5 15 L Z 7.4 7.4 M 7.4 5 15 5 15 12.6 12.6 12.6 L",
         "check" => "4 10.5 M 8.2 14.5 16 5.8 L",
         "trig" => "15.5 3 M 15.5 16.5 3 16.5 L Z 15.5 13 M 12 13 12 16.5 L",
         _ => "",
     }
 }
 
-/// The application icon.
+impl Art<'_> {
+    /// The mark: two crescents, as in voidframe, around a division sign whose upper dot
+    /// takes the accent.
+    pub fn logo(&mut self, r: Rect, ink: Rgb, dot: Rgb) {
+        let r = self.place(r);
+        let u = r.w / 64.0;
+        let mut p = PathBuilder::new();
+        for turn in [false, true] {
+            let mut arc = |cy: f32, q: f32, from: f32, to: f32, first: bool| {
+                for i in 0..=48 {
+                    let a = (from + (to - from) * i as f32 / 48.0).to_radians();
+                    let (x, y) = (32.0 + q * a.cos(), cy + q * a.sin());
+                    let (x, y) = if turn { (64.0 - x, 64.0 - y) } else { (x, y) };
+                    let (x, y) = (r.x + x * u, r.y + y * u);
+                    if first && i == 0 {
+                        p.move_to(x, y)
+                    } else {
+                        p.line_to(x, y)
+                    }
+                }
+            };
+            arc(32.0, 28.0, 190.0, 350.0, true);
+            arc(34.5, 23.0, 341.0, 196.0, false);
+            p.close();
+        }
+        if let Some(p) = p.finish() {
+            let paint = Paint { shader: Shader::SolidColor(rgba(ink, 1.0)), anti_alias: true, ..Default::default() };
+            self.px.fill_path(&p, &paint, FillRule::Winding, self.at(), None);
+        }
+        let mirror = self.mirror.take();
+        // Bolder where there are few pixels to show it.
+        let v = u * if r.w * self.k < 22.0 { 1.2 } else { 1.0 };
+        let (x, y) = r.mid();
+        self.fill(rect(x - 12.5 * v, y - 2.6 * v, 25.0 * v, 5.2 * v), 1.6 * v, ink, 1.0);
+        self.dot(x, y + 9.6 * v, 3.7 * v, ink);
+        self.dot(x, y - 9.6 * v, 3.7 * v, dot);
+        self.mirror = mirror;
+    }
+}
+
+/// The application icon: the mark, off-white with an amber dot, on a dark tile.
 pub fn app_icon(size: u32) -> Pixmap {
     let mut px = Pixmap::new(size, size).expect("icon size");
     let mut t = Type::new();
-    let mut a = Art::new(&mut px, &mut t, Theme::new(true, 0), size as f32 / 64.0);
-    a.fill(rect(4.0, 4.0, 56.0, 56.0), 14.0, [38, 40, 46], 1.0);
-    a.fill(rect(11.0, 11.0, 42.0, 13.0), 4.5, [70, 74, 84], 1.0);
-    a.fill(rect(39.0, 15.5, 10.0, 4.0), 2.0, [255, 255, 255], 1.0);
-    for r in 0..2 {
-        for c in 0..3 {
-            let b = rect(11.0 + 14.5 * c as f32, 28.0 + 13.0 * r as f32, 13.0, 11.5);
-            let on = (r, c) == (1, 2);
-            a.fill(b, 4.0, if on { [76, 194, 255] } else { [104, 109, 122] }, 1.0);
-        }
-    }
+    let s = size as f32;
+    let mut a = Art::new(&mut px, &mut t, Theme::new(0, true, 0), 1.0);
+    a.fill(rect(0.0, 0.0, s, s), s * 0.22, [21, 21, 21], 1.0);
+    // Small icons fill more of the tile.
+    let w = s * if size <= 24 { 0.86 } else { 0.76 };
+    a.logo(rect((s - w) / 2.0, (s - w) / 2.0, w, w), [237, 237, 237], [255, 178, 63]);
     px
 }

@@ -117,6 +117,7 @@ fn lower(b: Tb, size: f32) -> Tb {
 
 /// Text with `^{...}` superscripts and `_{...}` subscripts.
 pub fn text(t: &Type, s: &str, size: f32) -> Tb {
+    let s = &*crate::lang::shape(s);
     let mut items = vec![];
     let mut it = s.chars().peekable();
     while let Some(c) = it.next() {

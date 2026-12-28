@@ -5,6 +5,7 @@ use crate::art::{rect, Art, Rect};
 use crate::calc::*;
 use crate::editor::Editor;
 use crate::eval::{Out, Val};
+use crate::lang::{t as tr, tf};
 use crate::num::Num;
 use crate::stat::Reg;
 use crate::typeset::{hcat, row, text, var_name, Style, Tb};
@@ -79,7 +80,7 @@ impl Screenful<'_, '_> {
             self.a.text(true, "M", 11.0, r.x, r.y + 10.0, th.dim);
         }
         if c.stmt.0 + 1 < c.stmt.1 && matches!(c.screen, Screen::Result(_)) {
-            let t = format!("{} of {}  (= for next)", c.stmt.0 + 1, c.stmt.1);
+            let t = tf("{n} of {m}  (= for next)", &[("n", &(c.stmt.0 + 1).to_string()), ("m", &c.stmt.1.to_string())]);
             self.a.text(false, &t, 11.0, r.x + 16.0, r.y + 10.0, th.dim);
         }
         let fx = if c.mode == Mode::Table { "f(x) = " } else { "" };
@@ -125,7 +126,7 @@ impl Screenful<'_, '_> {
                     crate::num::Er::CantSolve => "No solution found",
                     crate::num::Er::TimeOut => "Takes too long",
                 };
-                self.message(name, "Press an arrow to fix it, or C to clear", r);
+                self.message(tr(name), tr("Press an arrow to fix it, or C to clear"), r);
             }
             Screen::Message(m) => {
                 let m = match *m {
@@ -134,20 +135,20 @@ impl Screenful<'_, '_> {
                     "Insufficient MEM" => "At most 30 rows",
                     m => m,
                 };
-                self.message(m, "Press C to go back", r);
+                self.message(tr(m), tr("Press C to go back"), r);
             }
-            Screen::Confirm(_) => self.message("Clear?", "Press = to confirm, C to cancel", r),
+            Screen::Confirm(_) => self.message(tr("Clear?"), tr("Press = to confirm, C to cancel"), r),
             Screen::Pick(conv, first, _) => {
-                let what = if *conv { "Conversion" } else { "Constant" };
+                let what = tr(if *conv { "Conversion" } else { "Constant" });
                 let n = first.map_or(String::new(), |d| d.to_string());
-                self.message(&format!("{what} 01–40: {n}_"), "Type two digits", r);
+                self.message(&format!("{what} 01–40: {n}_"), tr("Type two digits"), r);
             }
             Screen::Menu(m, page) => self.menu(*m, *page, r),
             Screen::Ask(q) => {
                 self.expr(top, 19.0);
                 let (v, name) = (q.vars[q.i], var_name(q.vars[q.i]));
                 let last = q.solve && q.i + 1 == q.vars.len();
-                let label = if last { format!("Solve for {name}, starting at") } else { format!("{name} =") };
+                let label = if last { tf("Solve for {x}, starting at", &[("x", &name.to_string())]) } else { format!("{name} =") };
                 self.prompt(&label, &c.env.var(v).re, &q.entry, low);
             }
             Screen::Range(i, e) => {
@@ -156,7 +157,7 @@ impl Screenful<'_, '_> {
                     hcat([text(self.a.t, fx, z), row(self.a.t, &c.ed.root, st, None)])
                 });
                 put(self.a, &b, top, true);
-                self.prompt(["Start at x =", "End at x =", "Step"][*i], &c.range[*i], e, low);
+                self.prompt(tr(["Start at x =", "End at x =", "Step"][*i]), &c.range[*i], e, low);
             }
             Screen::Roots { list, i, form } => {
                 let h = r.h / list.len() as f32;
@@ -239,7 +240,7 @@ impl Screenful<'_, '_> {
             _ => "Choose",
         };
         let th = self.a.th;
-        self.a.text(true, title, 12.5, r.x, r.y + 12.0, th.dim);
+        self.a.text(true, tr(title), 12.5, r.x, r.y + 12.0, th.dim);
         let pages = self.c.menu_items(m);
         if pages.len() > 1 {
             for (k, name, dx) in [(Key::Up, "up", 48.0), (Key::Down, "down", 20.0)] {
@@ -301,8 +302,8 @@ impl Screenful<'_, '_> {
         let title = match g.kind {
             GridKind::Mat(i) => format!("Mat{}", (b'A' + i) as char),
             GridKind::Vct(i) => format!("Vct{}", (b'A' + i) as char),
-            GridKind::Eqn(_) => "= to solve".into(),
-            GridKind::Stat => "C when done".into(),
+            GridKind::Eqn(_) => tr("= to solve").into(),
+            GridKind::Stat => tr("C when done").into(),
         };
         let dim = self.a.th.dim;
         self.a.text(false, &title, 12.0, r.x + 2.0, r.y + r.h - 8.0, dim);
@@ -350,7 +351,7 @@ impl Screenful<'_, '_> {
                 let max = ((b.w - 10.0) / 8.0).max(3.0) as usize;
                 let t = match v {
                     Some(n) => view::cell_text(n, max, s.comma),
-                    None if entry.is_none() => "error".into(),
+                    None if entry.is_none() => tr("error").into(),
                     None => String::new(),
                 };
                 self.a.right(false, &t, 13.0, b.x + b.w - 6.0, y + h / 2.0 + 4.7, th.text);
@@ -383,7 +384,8 @@ fn array(s: &Shown) -> Option<Vec<Vec<Option<Num>>>> {
 
 /// Friendlier wording for the calculator's terse menu entries.
 fn pretty(m: Menu, s: &str) -> String {
-    match (m, s) {
+    let equations = |s: &str, n: &str| format!("{s}   {}", tf("({n} equations)", &[("n", n)]));
+    tr(match (m, s) {
         (Menu::StatType, "1-VAR") => "One variable",
         (Menu::StatType, "A+BX") => "a + bx",
         (Menu::StatType, "_+CX^{2}") => "… + cx^{2}",
@@ -404,11 +406,11 @@ fn pretty(m: Menu, s: &str) -> String {
         (Menu::Matrix, "Trn") => "Transpose",
         (Menu::Matrix, "det") => "Determinant",
         (Menu::Vector, "Dot") => "Dot product",
-        (Menu::Eqn, "a_{n}X+b_{n}Y=c_{n}") => "ax + by = c   (2 equations)",
-        (Menu::Eqn, "a_{n}X+b_{n}Y+c_{n}Z=d_{n}") => "ax + by + cz = d   (3 equations)",
+        (Menu::Eqn, "a_{n}X+b_{n}Y=c_{n}") => return equations("ax + by = c", "2"),
+        (Menu::Eqn, "a_{n}X+b_{n}Y+c_{n}Z=d_{n}") => return equations("ax + by + cz = d", "3"),
         (Menu::Eqn, "aX^{2}+bX+c=0") => "ax^{2} + bx + c = 0",
         (Menu::Eqn, "aX^{3}+bX^{2}+cX+d=0") => "ax^{3} + bx^{2} + cx + d = 0",
-        _ => s,
-    }
+        _ => return s.into(),
+    })
     .into()
 }

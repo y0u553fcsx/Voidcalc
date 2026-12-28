@@ -76,7 +76,7 @@ fn draw(c: &Calc) {
     thread_local!(static TYPE: std::cell::RefCell<Type> = Type::new().into());
     TYPE.with_borrow_mut(|t| {
         let mut px = tiny_skia::Pixmap::new(320, 150).unwrap();
-        let mut a = Art::new(&mut px, t, Theme::new(true, 0), 1.0);
+        let mut a = Art::new(&mut px, t, Theme::new(0, true, 0), 1.0);
         let r = rect(8.0, 4.0, 304.0, 142.0);
         voidcalc::display::draw(&mut a, c, r, true, voidcalc::app::Act::None, &mut vec![]);
     });

@@ -1,6 +1,9 @@
 //! Everything behind the window: pages, panels and what each click or key does.
 
 use crate::art::{Rect, Theme, Type, ACCENTS};
+use crate::lang::{self, LANGS};
+use crate::settings::{self, TABS};
+use crate::themes::THEMES;
 use crate::calc::*;
 use crate::convert::{self, Rates, CATEGORIES, TEMPERATURE};
 use crate::date::{self, Date};
@@ -100,7 +103,10 @@ pub enum Popup {
 /// A choice on the settings page.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Opt {
+    /// 0 follows the system.
+    Lang,
     Look,
+    Theme,
     Accent,
     Angle,
     Format,
@@ -171,6 +177,15 @@ pub enum Act {
     Field(usize),
     Step(usize, i32),
     Set(Opt, u8),
+    /// A section of the settings.
+    Tab(usize),
+    /// Leave the settings.
+    Back,
+    /// The empty part of the title bar.
+    Caption,
+    Min,
+    Max,
+    Close,
 }
 
 /// Keys without a character.
@@ -200,6 +215,9 @@ pub enum Effect {
     /// Open the download page in the browser.
     OpenDownload,
     Look,
+    Min,
+    Max,
+    Close,
 }
 
 /// A scroll position and its limit, updated while painting.
@@ -278,6 +296,19 @@ pub struct App {
     /// 0 follows the system, 1 is dark, 2 is light.
     pub look: u8,
     pub accent: usize,
+    /// Index into `THEMES`.
+    pub theme: usize,
+    /// 0 follows the system, others are one more than the index into `LANGS`.
+    pub lang: u8,
+    /// The section of the settings on screen, and what is typed into their search.
+    pub tab: usize,
+    pub search: String,
+    /// The page the settings go back to.
+    before: Page,
+    /// The settings show their search.
+    pub(crate) nav: bool,
+    pub system_lang: usize,
+    pub maximized: bool,
     pub system_dark: bool,
     pub pinned: bool,
     /// "Clear everything" was clicked once.
@@ -292,7 +323,7 @@ pub struct App {
     /// Unix time of the last successful check.
     checked: u64,
     pub effects: Vec<Effect>,
-    pub(crate) t: Option<Type>,
+    pub t: Option<Type>,
     pub(crate) hits: Hits,
     pub(crate) k: f32,
     pub(crate) plot: Rect,
@@ -333,6 +364,14 @@ impl App {
             memory: vec![],
             look: 0,
             accent: 0,
+            theme: 0,
+            lang: 0,
+            tab: 0,
+            search: String::new(),
+            before: Page::Scientific,
+            nav: false,
+            system_lang: 0,
+            maximized: false,
             system_dark: true,
             pinned: false,
             sure: false,
@@ -350,13 +389,19 @@ impl App {
         }
     }
 
-    pub fn theme(&self) -> Theme {
+    pub fn language(&self) -> usize {
+        match self.lang {
+            0 => self.system_lang,
+            n => n as usize - 1,
+        }
+    }
+    pub fn colours(&self) -> Theme {
         let dark = match self.look {
             1 => true,
             2 => false,
             _ => self.system_dark,
         };
-        Theme::new(dark, self.accent)
+        Theme::new(self.theme, dark, self.accent)
     }
 
     /// What is under a point, in pixels, as last painted.
@@ -385,6 +430,10 @@ impl App {
         self.sure = false;
         self.second = false;
         self.scroll[3] = Scroll::default();
+        self.search.clear();
+        if p == Page::Settings && self.page != p {
+            self.before = self.page;
+        }
         self.page = p;
         if let Page::Convert(i) = p {
             if CATEGORIES[i].units.is_empty() && self.stale() {
@@ -651,12 +700,26 @@ impl App {
                 *c = (*c + d).clamp(0, 99_999);
             }
             Set(o, v) => self.set(o, v),
+            Tab(i) => {
+                self.tab = i.min(TABS.len() - 1);
+                self.scroll[3] = Scroll::default();
+            }
+            Back => self.go(self.before),
+            Caption => {}
+            Min => self.effects.push(Effect::Min),
+            Max => self.effects.push(Effect::Max),
+            Close => self.effects.push(Effect::Close),
         }
     }
 
     fn set(&mut self, o: Opt, v: u8) {
         let s = &mut self.calc.setup;
         match o {
+            Opt::Lang => {
+                self.lang = v.min(LANGS.len() as u8);
+                lang::set(self.language());
+            }
+            Opt::Theme => self.theme = (v as usize).min(THEMES.len() - 1),
             Opt::Look => {
                 self.look = v;
                 self.effects.push(Effect::Look);
@@ -887,7 +950,12 @@ impl App {
         self.sure = false;
         self.down = Act::None;
         match self.page {
-            Page::Settings => {}
+            Page::Settings => {
+                if self.nav && self.search.chars().count() < 24 && !ch.is_control() {
+                    self.search.push(ch);
+                    self.find();
+                }
+            }
             Page::Date | Page::Convert(_) => {
                 let c = if ch == ',' { '.' } else { ch };
                 if c != 'C' && c != '<' {
@@ -955,6 +1023,18 @@ impl App {
         if self.drawer || self.popup.is_some() {
             return;
         }
+        if self.page == Page::Settings {
+            match n {
+                Nav::Back => {
+                    self.search.pop();
+                    self.find();
+                }
+                Nav::Escape if self.search.is_empty() => self.act(Act::Back),
+                Nav::Escape => self.search.clear(),
+                _ => {}
+            }
+            return;
+        }
         if self.page.mode().is_none() {
             let c = match n {
                 Nav::Back => '<',
@@ -1019,6 +1099,16 @@ impl App {
         self.after();
     }
 
+    /// Show the first section that matches the search.
+    fn find(&mut self) {
+        let hit = |i: &usize| settings::found(*i, &self.search);
+        if !hit(&self.tab) {
+            if let Some(i) = (0..TABS.len()).find(hit) {
+                self.act(Act::Tab(i));
+            }
+        }
+    }
+
     /// Alt with a digit: the first pages, as in the Windows calculator.
     pub fn alt(&mut self, ch: char) {
         if let Some(d @ 1..=5) = ch.to_digit(10) {
@@ -1028,6 +1118,12 @@ impl App {
     }
     /// Ctrl shortcuts apart from the clipboard.
     pub fn ctrl(&mut self, ch: char) {
+        match ch {
+            ',' if self.page == Page::Settings => return self.act(Act::Back),
+            ',' => return self.go(Page::Settings),
+            't' => return self.set(Opt::Pin, !self.pinned as u8),
+            _ => {}
+        }
         if !self.page.has_side() || self.drawer || self.popup.is_some() {
             return;
         }
@@ -1120,7 +1216,7 @@ impl App {
         let days = (d.from[1].number() - d.from[0].number()).abs();
         let mut v = vec![date::difference_text(d.from[0], d.from[1])];
         if days > 6 {
-            v.push(format!("{days} days"));
+            v.push(lang::count("#day", days));
         }
         v
     }
@@ -1136,10 +1232,12 @@ impl App {
             plain.setup.digits = d;
             calc = plain.save();
         }
-        let page = if self.page == Page::Settings { self.calc_page } else { self.page };
+        let page = if self.page == Page::Settings { self.before } else { self.page };
         let mut out = format!(
-            "{calc}page {}\nlook {}\naccent {}\npin {}\nmoney {} {}\n",
+            "{calc}page {}\ntheme {}\nlang {}\nlook {}\naccent {}\npin {}\nmoney {} {}\n",
             page.code(),
+            THEMES[self.theme].id,
+            self.lang.checked_sub(1).map_or("system", |i| LANGS[i as usize].0),
             self.look,
             self.accent,
             self.pinned as u8,
@@ -1180,6 +1278,11 @@ impl App {
                 // Remembered between checks, until that version is installed.
                 ["found", v] if update::newer(v, update::VERSION) => {
                     self.update = Update::Ready(v.to_string());
+                }
+                ["theme", v] => self.theme = THEMES.iter().position(|t| t.id == *v).unwrap_or(0),
+                ["lang", v] => {
+                    self.lang = LANGS.iter().position(|l| l.0 == *v).map_or(0, |i| i as u8 + 1);
+                    lang::set(self.language());
                 }
                 ["checked", v] => self.checked = v.parse().unwrap_or(0),
                 [k, v] => {

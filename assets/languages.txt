@@ -1,0 +1,436 @@
+English|العربية|中文（简体）|Español|Français|Deutsch|Português|Русский|日本語|Türkçe
+Standard|قياسية|标准|Estándar|Standard|Standard|Padrão|Обычный|標準|Standart
+Scientific|علمية|科学|Científica|Scientifique|Wissenschaftlich|Científica|Инженерный|関数電卓|Bilimsel
+Graphing|الرسوم البيانية|绘图|Gráficas|Graphiques|Grafik|Gráficos|Графики|グラフ|Grafik
+Programmer|المبرمج|程序员|Programador|Programmeur|Programmierer|Programador|Программист|プログラマー|Programcı
+Date calculation|حساب التاريخ|日期计算|Cálculo de fechas|Calcul de dates|Datumsberechnung|Cálculo de datas|Вычисление дат|日付の計算|Tarih hesaplama
+Complex numbers|الأعداد المركبة|复数|Números complejos|Nombres complexes|Komplexe Zahlen|Números complexos|Комплексные числа|複素数|Karmaşık sayılar
+Equations|المعادلات|方程|Ecuaciones|Équations|Gleichungen|Equações|Уравнения|方程式|Denklemler
+Matrices|المصفوفات|矩阵|Matrices|Matrices|Matrizen|Matrizes|Матрицы|行列|Matrisler
+Vectors|المتجهات|向量|Vectores|Vecteurs|Vektoren|Vetores|Векторы|ベクトル|Vektörler
+Statistics|الإحصاء|统计|Estadística|Statistiques|Statistik|Estatística|Статистика|統計|İstatistik
+Function table|جدول الدالة|函数表|Tabla de función|Table de fonction|Wertetabelle|Tabela de função|Таблица функции|関数表|Fonksiyon tablosu
+Settings|الإعدادات|设置|Ajustes|Paramètres|Einstellungen|Configurações|Настройки|設定|Ayarlar
+Calculator|الحاسبة|计算器|Calculadora|Calculatrice|Rechner|Calculadora|Калькулятор|電卓|Hesap makinesi
+Advanced|متقدم|高级|Avanzado|Avancé|Erweitert|Avançado|Дополнительно|高度な計算|Gelişmiş
+Converter|المحول|转换器|Conversor|Convertisseur|Umrechner|Conversor|Конвертер|単位変換|Dönüştürücü
+Update|تحديث|更新|Actualizar|Actualiser|Aktualisieren|Atualizar|Обновить|更新|Güncelle
+2 unknowns|مجهولان|2 个未知数|2 incógnitas|2 inconnues|2 Unbekannte|2 incógnitas|2 неизвестных|2 元|2 bilinmeyen
+3 unknowns|3 مجاهيل|3 个未知数|3 incógnitas|3 inconnues|3 Unbekannte|3 incógnitas|3 неизвестных|3 元|3 bilinmeyen
+Quadratic|تربيعية|二次|Cuadrática|2nd degré|Quadratisch|Quadrática|Квадратное|2 次|İkinci derece
+Cubic|تكعيبية|三次|Cúbica|3e degré|Kubisch|Cúbica|Кубическое|3 次|Üçüncü derece
+Size|الحجم|大小|Tamaño|Taille|Größe|Tamanho|Размер|サイズ|Boyut
+Edit|تعديل|编辑|Editar|Modifier|Bearbeiten|Editar|Изменить|編集|Düzenle
+Type|النوع|类型|Tipo|Type|Typ|Tipo|Тип|種類|Tür
+Data|البيانات|数据|Datos|Données|Daten|Dados|Данные|データ|Veri
+Sums|المجاميع|求和|Sumas|Sommes|Summen|Somas|Суммы|合計|Toplamlar
+Mean|المتوسط|平均值|Media|Moyenne|Mittelwert|Média|Среднее|平均|Ortalama
+Min/Max|الأدنى/الأقصى|最小/最大|Mín/Máx|Min/Max|Min/Max|Mín/Máx|Мин/Макс|最小/最大|Min/Maks
+Normal|طبيعي|正态|Normal|Normale|Normal|Normal|Нормальное|正規分布|Normal
+Fit|ملاءمة|拟合|Ajuste|Ajustement|Anpassung|Ajuste|Подбор|回帰|Uydurma
+Edit f(x)|تعديل f(x)|编辑 f(x)|Editar f(x)|Modifier f(x)|f(x) ändern|Editar f(x)|Изменить f(x)|f(x) を編集|f(x) düzenle
+Trigonometry|حساب المثلثات|三角学|Trigonometría|Trigonométrie|Trigonometrie|Trigonometria|Тригонометрия|三角関数|Trigonometri
+Function|دالة|函数|Función|Fonction|Funktion|Função|Функция|関数|Fonksiyon
+Variables|المتغيرات|变量|Variables|Variables|Variablen|Variáveis|Переменные|変数|Değişkenler
+Constants|الثوابت|常数|Constantes|Constantes|Konstanten|Constantes|Константы|定数|Sabitler
+Convert|تحويل|换算|Convertir|Convertir|Umrechnen|Converter|Перевести|変換|Dönüştür
+Solve|حل|求解|Resolver|Résoudre|Lösen|Resolver|Решить|解く|Çöz
+Calc…|حساب…|代入…|Calcular…|Calculer…|Einsetzen…|Calcular…|Вычислить…|代入…|Hesapla…
+Click a name to use it|انقر على اسم لاستخدامه|单击名称即可使用|Haz clic en un nombre para usarlo|Cliquez sur un nom pour l’utiliser|Zum Verwenden auf einen Namen klicken|Clique em um nome para usá-lo|Нажмите на имя, чтобы вставить его|名前をクリックして使います|Kullanmak için bir ada tıklayın
+Store|تخزين|存储|Guardar|Stocker|Speichern|Guardar|Сохранить|保存|Kaydet
+add a function of x|أضف دالة في x|添加 x 的函数|añade una función de x|ajoutez une fonction de x|Funktion von x eingeben|adicione uma função de x|добавьте функцию от x|x の関数を追加|x’e bağlı fonksiyon ekleyin
+Next|التالي|下一个|Siguiente|Suivant|Weiter|Próximo|Далее|次へ|Sonraki
+History|السجل|历史记录|Historial|Historique|Verlauf|Histórico|Журнал|履歴|Geçmiş
+Memory|الذاكرة|内存|Memoria|Mémoire|Speicher|Memória|Память|メモリ|Bellek
+Nothing saved in memory|لا شيء محفوظ في الذاكرة|内存中没有内容|No hay nada en la memoria|La mémoire est vide|Der Speicher ist leer|Nada guardado na memória|В памяти ничего нет|メモリは空です|Bellekte kayıt yok
+No history yet|لا يوجد سجل بعد|尚无历史记录|Aún no hay historial|Aucun historique|Noch kein Verlauf|Ainda não há histórico|Журнал пока пуст|履歴はまだありません|Henüz geçmiş yok
+Getting today's rates…|جارٍ جلب أسعار اليوم…|正在获取今日汇率…|Obteniendo los tipos de hoy…|Récupération des taux du jour…|Heutige Kurse werden geladen…|Obtendo as taxas de hoje…|Загрузка сегодняшних курсов…|今日のレートを取得中…|Bugünün kurları alınıyor…
+Could not update. Rates from {d}|تعذر التحديث. أسعار {d}|无法更新。汇率日期：{d}|No se pudo actualizar. Tipos del {d}|Échec de l’actualisation. Taux du {d}|Aktualisierung fehlgeschlagen. Kurse vom {d}|Não foi possível atualizar. Taxas de {d}|Не удалось обновить. Курсы на {d}|更新できませんでした。{d} のレート|Güncellenemedi. Kur tarihi: {d}
+Could not get the rates. Check the connection.|تعذر جلب الأسعار. تحقق من الاتصال.|无法获取汇率。请检查网络连接。|No se pudieron obtener los tipos. Revisa la conexión.|Impossible d’obtenir les taux. Vérifiez la connexion.|Kurse nicht verfügbar. Verbindung prüfen.|Não foi possível obter as taxas. Verifique a conexão.|Не удалось получить курсы. Проверьте подключение.|レートを取得できません。接続を確認してください。|Kurlar alınamadı. Bağlantıyı denetleyin.
+Rates from {d}|أسعار {d}|汇率日期：{d}|Tipos del {d}|Taux du {d}|Kurse vom {d}|Taxas de {d}|Курсы на {d}|{d} のレート|Kur tarihi: {d}
+Rates are downloaded once a day|تُنزَّل الأسعار مرة في اليوم|汇率每天下载一次|Los tipos se descargan una vez al día|Les taux sont téléchargés une fois par jour|Kurse werden einmal täglich geladen|As taxas são baixadas uma vez por dia|Курсы загружаются раз в день|レートは 1 日 1 回取得します|Kurlar günde bir kez indirilir
+Difference|الفرق|相差|Diferencia|Différence|Differenz|Diferença|Разница|差|Fark
+Add or subtract|إضافة أو طرح|加或减|Sumar o restar|Ajouter ou soustraire|Addieren/Subtrahieren|Somar ou subtrair|Прибавить/вычесть|加算または減算|Ekle veya çıkar
+From|من|从|Desde|Du|Von|De|С|開始日|Başlangıç
+To|إلى|到|Hasta|Au|Bis|Até|По|終了日|Bitiş
+Add|إضافة|加|Sumar|Ajouter|Addieren|Somar|Прибавить|加算|Ekle
+Subtract|طرح|减|Restar|Soustraire|Subtrahieren|Subtrair|Вычесть|減算|Çıkar
+Months|الأشهر|月|Meses|Mois|Monate|Meses|Месяцы|月|Ay
+Date|التاريخ|日期|Fecha|Date|Datum|Data|Дата|日付|Tarih
+Same dates|التاريخان متطابقان|日期相同|Mismas fechas|Dates identiques|Gleiche Daten|Datas iguais|Одинаковые даты|同じ日付|Aynı tarihler
+#year|سنة واحدة/سنتان/{n} سنوات/{n} سنة|{n} 年|{n} año/{n} años|{n} an/{n} ans|{n} Jahr/{n} Jahre|{n} ano/{n} anos|{n} год/{n} года/{n} лет|{n} 年|{n} yıl
+#month|شهر واحد/شهران/{n} أشهر/{n} شهرًا|{n} 个月|{n} mes/{n} meses|{n} mois/{n} mois|{n} Monat/{n} Monate|{n} mês/{n} meses|{n} месяц/{n} месяца/{n} месяцев|{n} か月|{n} ay
+#week|أسبوع واحد/أسبوعان/{n} أسابيع/{n} أسبوعًا|{n} 周|{n} semana/{n} semanas|{n} semaine/{n} semaines|{n} Woche/{n} Wochen|{n} semana/{n} semanas|{n} неделя/{n} недели/{n} недель|{n} 週間|{n} hafta
+#day|يوم واحد/يومان/{n} أيام/{n} يومًا|{n} 天|{n} día/{n} días|{n} jour/{n} jours|{n} Tag/{n} Tage|{n} dia/{n} dias|{n} день/{n} дня/{n} дней|{n} 日|{n} gün
+#list|، |、|, |, |, |, |, |、|, 
+#long|{w}، {d} {m} {y}|{y}年{m}{d}日 {w}|{w}, {d} de {m} de {y}|{w} {d} {m} {y}|{w}, {d}. {m} {y}|{w}, {d} de {m} de {y}|{w}, {d} {m} {y} г.|{y}年{m}{d}日 {w}|{d} {m} {y} {w}
+#short|{d} {m} {y}|{y}年{m}{d}日|{d} de {m} de {y}|{d} {m} {y}|{d}. {m} {y}|{d} de {m} de {y}|{d} {m} {y} г.|{y}年{m}{d}日|{d} {m} {y}
+#title|{m} {y}|{y}年{m}|{m} {y}|{m} {y}|{m} {y}|{m} {y}|{m} {y}|{y}年{m}|{m} {y}
+January|يناير|1月|enero|janvier|Januar|janeiro|Январь/января|1月|Ocak
+February|فبراير|2月|febrero|février|Februar|fevereiro|Февраль/февраля|2月|Şubat
+March|مارس|3月|marzo|mars|März|março|Март/марта|3月|Mart
+April|أبريل|4月|abril|avril|April|abril|Апрель/апреля|4月|Nisan
+May|مايو|5月|mayo|mai|Mai|maio|Май/мая|5月|Mayıs
+June|يونيو|6月|junio|juin|Juni|junho|Июнь/июня|6月|Haziran
+July|يوليو|7月|julio|juillet|Juli|julho|Июль/июля|7月|Temmuz
+August|أغسطس|8月|agosto|août|August|agosto|Август/августа|8月|Ağustos
+September|سبتمبر|9月|septiembre|septembre|September|setembro|Сентябрь/сентября|9月|Eylül
+October|أكتوبر|10月|octubre|octobre|Oktober|outubro|Октябрь/октября|10月|Ekim
+November|نوفمبر|11月|noviembre|novembre|November|novembro|Ноябрь/ноября|11月|Kasım
+December|ديسمبر|12月|diciembre|décembre|Dezember|dezembro|Декабрь/декабря|12月|Aralık
+Monday|الاثنين|星期一|lunes|lundi|Montag|segunda-feira|понедельник|月曜日|Pazartesi
+Tuesday|الثلاثاء|星期二|martes|mardi|Dienstag|terça-feira|вторник|火曜日|Salı
+Wednesday|الأربعاء|星期三|miércoles|mercredi|Mittwoch|quarta-feira|среда|水曜日|Çarşamba
+Thursday|الخميس|星期四|jueves|jeudi|Donnerstag|quinta-feira|четверг|木曜日|Perşembe
+Friday|الجمعة|星期五|viernes|vendredi|Freitag|sexta-feira|пятница|金曜日|Cuma
+Saturday|السبت|星期六|sábado|samedi|Samstag|sábado|суббота|土曜日|Cumartesi
+Sunday|الأحد|星期日|domingo|dimanche|Sonntag|domingo|воскресенье|日曜日|Pazar
+Mo|ن|一|lu|lu|Mo|seg|Пн|月|Pt
+Tu|ث|二|ma|ma|Di|ter|Вт|火|Sa
+We|ر|三|mi|me|Mi|qua|Ср|水|Ça
+Th|خ|四|ju|je|Do|qui|Чт|木|Pe
+Fr|ج|五|vi|ve|Fr|sex|Пт|金|Cu
+Sa|س|六|sá|sa|Sa|sáb|Сб|土|Ct
+Su|ح|日|do|di|So|dom|Вс|日|Pz
+{n} of {m}  (= for next)|{n} من {m}  (= للتالي)|{n}/{m}  （按 = 继续）|{n} de {m}  (= para seguir)|{n} sur {m}  (= pour continuer)|{n} von {m}  (= für weiter)|{n} de {m}  (= para continuar)|{n} из {m}  (= далее)|{n}/{m}  （= で次へ）|{n}/{m}  (sonraki için =)
+Math error|خطأ حسابي|数学错误|Error matemático|Erreur mathématique|Mathematischer Fehler|Erro matemático|Математическая ошибка|計算エラー|Matematik hatası
+Syntax error|خطأ في الصيغة|语法错误|Error de sintaxis|Erreur de syntaxe|Syntaxfehler|Erro de sintaxe|Ошибка в записи|構文エラー|Söz dizimi hatası
+Argument error|خطأ في المعطيات|参数错误|Error de argumento|Erreur d’argument|Argumentfehler|Erro de argumento|Ошибка аргумента|引数エラー|Bağımsız değişken hatası
+Dimension error|خطأ في الأبعاد|维度错误|Error de dimensión|Erreur de dimension|Dimensionsfehler|Erro de dimensão|Ошибка размерности|次元エラー|Boyut hatası
+No variable to solve for|لا يوجد متغير للحل|没有可求解的变量|No hay variable que resolver|Aucune variable à résoudre|Keine Variable zum Auflösen|Nenhuma variável para resolver|Нет переменной для решения|解く変数がありません|Çözülecek değişken yok
+No solution found|لم يُعثر على حل|未找到解|No se encontró solución|Aucune solution trouvée|Keine Lösung gefunden|Nenhuma solução encontrada|Решение не найдено|解が見つかりません|Çözüm bulunamadı
+Takes too long|يستغرق وقتًا طويلًا|计算时间过长|Tarda demasiado|Calcul trop long|Dauert zu lange|Demora demais|Слишком долго|時間がかかりすぎます|Çok uzun sürüyor
+Press an arrow to fix it, or C to clear|اضغط سهمًا للتصحيح أو C للمسح|按方向键修改，或按 C 清除|Pulsa una flecha para corregir o C para borrar|Flèche pour corriger, C pour effacer|Pfeil zum Korrigieren, C zum Löschen|Pressione uma seta para corrigir ou C para limpar|Стрелка – исправить, C – очистить|矢印で修正、C で消去|Düzeltmek için ok, silmek için C
+No solution|لا يوجد حل|无解|Sin solución|Aucune solution|Keine Lösung|Sem solução|Нет решений|解なし|Çözüm yok
+Infinitely many solutions|عدد لا نهائي من الحلول|无穷多解|Infinitas soluciones|Une infinité de solutions|Unendlich viele Lösungen|Infinitas soluções|Бесконечно много решений|解が無数にあります|Sonsuz çözüm
+At most 30 rows|30 صفًا على الأكثر|最多 30 行|Máximo 30 filas|30 lignes au maximum|Höchstens 30 Zeilen|No máximo 30 linhas|Не более 30 строк|最大 30 行|En fazla 30 satır
+Press C to go back|اضغط C للرجوع|按 C 返回|Pulsa C para volver|C pour revenir|C drücken, um zurückzugehen|Pressione C para voltar|Нажмите C, чтобы вернуться|C で戻ります|Geri dönmek için C
+Clear?|هل تريد المسح؟|清除？|¿Borrar?|Effacer ?|Löschen?|Limpar?|Очистить?|消去しますか？|Silinsin mi?
+Press = to confirm, C to cancel|اضغط = للتأكيد أو C للإلغاء|按 = 确认，按 C 取消|Pulsa = para confirmar, C para cancelar|= pour confirmer, C pour annuler|= zum Bestätigen, C zum Abbrechen|Pressione = para confirmar, C para cancelar|= – подтвердить, C – отмена|= で確定、C で取り消し|Onay için =, iptal için C
+Conversion|تحويل|换算|Conversión|Conversion|Umrechnung|Conversão|Перевод|変換|Dönüşüm
+Constant|ثابت|常数|Constante|Constante|Konstante|Constante|Константа|定数|Sabit
+Type two digits|اكتب رقمين|输入两位数字|Escribe dos dígitos|Tapez deux chiffres|Zwei Ziffern eingeben|Digite dois algarismos|Введите две цифры|2 桁を入力|İki basamak yazın
+Solve for {x}, starting at|حل لإيجاد {x} بدءًا من|求解 {x}，初始值|Resolver {x}, empezando en|Résoudre pour {x}, à partir de|Nach {x} auflösen, Startwert|Resolver {x}, começando em|Найти {x}, начиная с|{x} について解く（初期値）|{x} için çöz, başlangıç
+Start at x =|البداية عند x =|起始 x =|Inicio en x =|Début à x =|Start bei x =|Início em x =|Начало: x =|開始 x =|Başlangıç x =
+End at x =|النهاية عند x =|结束 x =|Fin en x =|Fin à x =|Ende bei x =|Fim em x =|Конец: x =|終了 x =|Bitiş x =
+Step|الخطوة|步长|Paso|Pas|Schritt|Passo|Шаг|ステップ|Adım
+Mode|الوضع|模式|Modo|Mode|Modus|Modo|Режим|モード|Mod
+Setup|الإعداد|设置|Configuración|Configuration|Einrichtung|Configuração|Настройка|セットアップ|Kurulum
+Choose the data or regression|اختر البيانات أو الانحدار|选择数据或回归|Elige los datos o la regresión|Choisissez les données ou la régression|Daten oder Regression wählen|Escolha os dados ou a regressão|Выберите данные или регрессию|データまたは回帰を選択|Veri veya regresyon seçin
+Edit data|تعديل البيانات|编辑数据|Editar datos|Modifier les données|Daten bearbeiten|Editar dados|Изменить данные|データを編集|Verileri düzenle
+Mean and deviation|المتوسط والانحراف|平均值和标准差|Media y desviación|Moyenne et écart type|Mittelwert und Abweichung|Média e desvio|Среднее и отклонение|平均と標準偏差|Ortalama ve sapma
+Minimum and maximum|القيمة الدنيا والقصوى|最小值和最大值|Mínimo y máximo|Minimum et maximum|Minimum und Maximum|Mínimo e máximo|Минимум и максимум|最小値と最大値|En küçük ve en büyük
+Normal distribution|التوزيع الطبيعي|正态分布|Distribución normal|Loi normale|Normalverteilung|Distribuição normal|Нормальное распределение|正規分布|Normal dağılım
+Regression|الانحدار|回归|Regresión|Régression|Regression|Regressão|Регрессия|回帰|Regresyon
+Choose an equation|اختر معادلة|选择方程|Elige una ecuación|Choisissez une équation|Gleichung wählen|Escolha uma equação|Выберите уравнение|方程式を選択|Bir denklem seçin
+Matrix|مصفوفة|矩阵|Matriz|Matrice|Matrix|Matriz|Матрица|行列|Matris
+Size of which matrix?|حجم أي مصفوفة؟|设置哪个矩阵的大小？|¿Tamaño de qué matriz?|Taille de quelle matrice ?|Größe welcher Matrix?|Tamanho de qual matriz?|Размер какой матрицы?|どの行列のサイズ？|Hangi matrisin boyutu?
+Edit which matrix?|تعديل أي مصفوفة؟|编辑哪个矩阵？|¿Qué matriz editar?|Modifier quelle matrice ?|Welche Matrix bearbeiten?|Editar qual matriz?|Какую матрицу изменить?|どの行列を編集？|Hangi matris düzenlensin?
+Rows × columns|الصفوف × الأعمدة|行 × 列|Filas × columnas|Lignes × colonnes|Zeilen × Spalten|Linhas × colunas|Строки × столбцы|行 × 列|Satır × sütun
+Vector|متجه|向量|Vector|Vecteur|Vektor|Vetor|Вектор|ベクトル|Vektör
+Size of which vector?|حجم أي متجه؟|设置哪个向量的大小？|¿Tamaño de qué vector?|Taille de quel vecteur ?|Größe welches Vektors?|Tamanho de qual vetor?|Размер какого вектора?|どのベクトルのサイズ？|Hangi vektörün boyutu?
+Edit which vector?|تعديل أي متجه؟|编辑哪个向量？|¿Qué vector editar?|Modifier quel vecteur ?|Welchen Vektor bearbeiten?|Editar qual vetor?|Какой вектор изменить?|どのベクトルを編集？|Hangi vektör düzenlensin?
+Dimensions|الأبعاد|维数|Dimensiones|Dimensions|Dimensionen|Dimensões|Размерность|次元|Boyutlar
+Complex|مركب|复数|Complejo|Complexe|Komplex|Complexo|Комплексные|複素数|Karmaşık
+Choose|اختر|选择|Elegir|Choisir|Auswählen|Escolher|Выбор|選択|Seçin
+= to solve|= للحل|按 = 求解|= para resolver|= pour résoudre|= zum Lösen|= para resolver|= – решить|= で解く|çözmek için =
+C when done|C عند الانتهاء|完成后按 C|C al terminar|C pour terminer|C, wenn fertig|C ao terminar|C – готово|完了したら C|bitince C
+error|خطأ|错误|error|erreur|Fehler|erro|ошибка|エラー|hata
+One variable|متغير واحد|单变量|Una variable|Une variable|Eine Variable|Uma variável|Одна переменная|1 変数|Tek değişken
+Mean, σ|المتوسط، σ|平均值、σ|Media, σ|Moyenne, σ|Mittelwert, σ|Média, σ|Среднее, σ|平均、σ|Ortalama, σ
+Min, max|الأدنى، الأقصى|最小、最大|Mín, máx|Min, max|Min, Max|Mín, máx|Мин., макс.|最小、最大|Min, maks
+Insert a row|إدراج صف|插入一行|Insertar una fila|Insérer une ligne|Zeile einfügen|Inserir uma linha|Вставить строку|行を挿入|Satır ekle
+Delete all|حذف الكل|全部删除|Borrar todo|Tout supprimer|Alles löschen|Excluir tudo|Удалить всё|すべて削除|Tümünü sil
+Transpose|المنقولة|转置|Traspuesta|Transposée|Transponierte|Transposta|Транспонировать|転置|Devrik
+Determinant|المحدد|行列式|Determinante|Déterminant|Determinante|Determinante|Определитель|行列式|Determinant
+Dot product|الضرب القياسي|点积|Producto escalar|Produit scalaire|Skalarprodukt|Produto escalar|Скалярное произведение|内積|Skaler çarpım
+({n} equations)|({n} معادلات)|（{n} 个方程）|({n} ecuaciones)|({n} équations)|({n} Gleichungen)|({n} equações)|({n} уравнения)|（{n} 式）|({n} denklem)
+{r}×{c} matrix|مصفوفة {r}×{c}|{r}×{c} 矩阵|matriz {r}×{c}|matrice {r}×{c}|{r}×{c}-Matrix|matriz {r}×{c}|матрица {r}×{c}|{r}×{c} 行列|{r}×{c} matris
+Appearance|المظهر|外观|Apariencia|Apparence|Darstellung|Aparência|Оформление|外観|Görünüm
+Choose the color theme and whether it is light or dark|اختر سمة الألوان وما إذا كانت فاتحة أو داكنة|选择颜色主题以及浅色或深色|Elige el tema de color y si es claro u oscuro|Choisissez le thème de couleurs, clair ou sombre|Farbdesign wählen, hell oder dunkel|Escolha o tema de cores, claro ou escuro|Выберите цветовую тему: светлую или тёмную|カラーテーマと明るさを選びます|Renk temasını ve açık ya da koyu olmasını seçin
+Angles, number format, entry and data|الزوايا وتنسيق الأرقام والإدخال والبيانات|角度、数字格式、输入和数据|Ángulos, formato numérico, entrada y datos|Angles, format des nombres, saisie et données|Winkel, Zahlenformat, Eingabe und Daten|Ângulos, formato numérico, entrada e dados|Углы, формат чисел, ввод и данные|角度、数値形式、入力、データ|Açılar, sayı biçimi, giriş ve veriler
+Shortcuts|الاختصارات|快捷键|Atajos|Raccourcis|Tastenkürzel|Atalhos|Клавиши|ショートカット|Kısayollar
+Every keyboard shortcut|كل اختصارات لوحة المفاتيح|所有键盘快捷键|Todos los atajos de teclado|Tous les raccourcis clavier|Alle Tastenkürzel|Todos os atalhos de teclado|Все сочетания клавиш|すべてのキーボードショートカット|Tüm klavye kısayolları
+About|حول|关于|Acerca de|À propos|Info|Sobre|О программе|情報|Hakkında
+Version, updates and credits|الإصدار والتحديثات والشكر|版本、更新和致谢|Versión, actualizaciones y créditos|Version, mises à jour et crédits|Version, Updates und Mitwirkende|Versão, atualizações e créditos|Версия, обновления и благодарности|バージョン、更新、クレジット|Sürüm, güncellemeler ve katkılar
+Back to app|العودة إلى التطبيق|返回应用|Volver a la aplicación|Retour à l’application|Zurück zur App|Voltar ao aplicativo|Вернуться|アプリに戻る|Uygulamaya dön
+Search|بحث|搜索|Buscar|Rechercher|Suchen|Pesquisar|Поиск|検索|Ara
+No settings match|لا توجد إعدادات مطابقة|没有匹配的设置|Ningún ajuste coincide|Aucun paramètre trouvé|Keine passenden Einstellungen|Nenhuma configuração encontrada|Ничего не найдено|一致する設定はありません|Eşleşen ayar yok
+Language|اللغة|语言|Idioma|Langue|Sprache|Idioma|Язык|言語|Dil
+Same as Windows|مثل Windows|与 Windows 相同|Igual que Windows|Comme Windows|Wie Windows|Igual ao Windows|Как в Windows|Windows と同じ|Windows ile aynı
+Color scheme|نظام الألوان|配色方案|Esquema de color|Jeu de couleurs|Farbschema|Esquema de cores|Цветовая схема|配色|Renk düzeni
+Follow Windows, or always light or dark|اتباع Windows، أو فاتح أو داكن دائمًا|跟随 Windows，或始终使用浅色或深色|Seguir a Windows, o siempre claro u oscuro|Suivre Windows, ou toujours clair ou sombre|Wie Windows oder immer hell oder dunkel|Seguir o Windows, ou sempre claro ou escuro|Как в Windows либо всегда светлая или тёмная|Windows に合わせるか、常にライトまたはダーク|Windows’a uy ya da hep açık veya koyu
+System|النظام|系统|Sistema|Système|System|Sistema|Система|システム|Sistem
+Light|فاتح|浅色|Claro|Clair|Hell|Claro|Светлая|ライト|Açık
+Dark|داكن|深色|Oscuro|Sombre|Dunkel|Escuro|Тёмная|ダーク|Koyu
+Accent color|لون التمييز|强调色|Color de acento|Couleur d’accentuation|Akzentfarbe|Cor de destaque|Цвет акцента|アクセントカラー|Vurgu rengi
+The theme's own color, or one of these|لون السمة نفسه أو أحد هذه الألوان|使用主题自带颜色或以下颜色|El color del tema o uno de estos|Celle du thème ou l’une de celles-ci|Die Farbe des Designs oder eine von diesen|A cor do tema ou uma destas|Цвет темы или один из этих|テーマの色、または次の色|Temanın kendi rengi veya bunlardan biri
+Theme|السمة|主题|Tema|Thème|Design|Tema|Тема|テーマ|Tema
+{n} themes from OpenCode, each light and dark|{n} سمة من OpenCode، كل منها فاتحة وداكنة|{n} 款 OpenCode 主题，均有浅色和深色|{n} temas de OpenCode, claros y oscuros|{n} thèmes d’OpenCode, clairs et sombres|{n} Designs von OpenCode, je hell und dunkel|{n} temas do OpenCode, claros e escuros|{n} тем OpenCode, каждая светлая и тёмная|OpenCode の {n} テーマ（ライト／ダーク）|OpenCode’dan {n} tema, açık ve koyu
+General|عام|常规|General|Général|Allgemein|Geral|Общие|全般|Genel
+Numbers|الأرقام|数字|Números|Nombres|Zahlen|Números|Числа|数値|Sayılar
+Always on top|دائمًا في المقدمة|始终置顶|Siempre visible|Toujours au premier plan|Immer im Vordergrund|Sempre visível|Поверх всех окон|常に手前に表示|Her zaman üstte
+Stay above other windows|البقاء فوق النوافذ الأخرى|保持在其他窗口之上|Permanecer sobre otras ventanas|Rester au-dessus des autres fenêtres|Über anderen Fenstern bleiben|Ficar acima das outras janelas|Держать окно над остальными|ほかのウィンドウより手前に表示します|Diğer pencerelerin üstünde kalır
+Angle unit|وحدة الزاوية|角度单位|Unidad de ángulo|Unité d’angle|Winkeleinheit|Unidade de ângulo|Единица угла|角度の単位|Açı birimi
+Used by sin, cos and tan|تستخدمها sin وcos وtan|用于 sin、cos 和 tan|La usan sin, cos y tan|Utilisée par sin, cos et tan|Für sin, cos und tan|Usada por sin, cos e tan|Для sin, cos и tan|sin、cos、tan で使います|sin, cos ve tan için
+Number format|تنسيق الأرقام|数字格式|Formato numérico|Format des nombres|Zahlenformat|Formato numérico|Формат чисел|数値形式|Sayı biçimi
+Norm 1 uses powers of ten sooner than Norm 2|يستخدم Norm 1 قوى العشرة قبل Norm 2|Norm 1 比 Norm 2 更早使用科学计数法|Norm 1 usa potencias de diez antes que Norm 2|Norm 1 utilise les puissances de dix plus tôt que Norm 2|Norm 1 nutzt Zehnerpotenzen früher als Norm 2|Norm 1 usa potências de dez antes de Norm 2|Norm 1 раньше переходит к степеням десяти, чем Norm 2|Norm 1 は Norm 2 より早く指数表示にします|Norm 1, 10’un kuvvetlerine Norm 2’den önce geçer
+Fixed|ثابت|定点|Fijo|Fixe|Fest|Fixo|Фикс.|固定|Sabit
+Decimal places|المنازل العشرية|小数位数|Decimales|Décimales|Nachkommastellen|Casas decimais|Знаки после запятой|小数点以下の桁数|Ondalık basamak
+Significant digits (0 is 10)|الأرقام المعنوية (0 يعني 10)|有效数字（0 表示 10）|Cifras significativas (0 es 10)|Chiffres significatifs (0 = 10)|Gültige Stellen (0 ist 10)|Algarismos significativos (0 é 10)|Значащие цифры (0 – это 10)|有効数字（0 は 10）|Anlamlı basamak (0, 10 demektir)
+Decimal mark|الفاصلة العشرية|小数点|Separador decimal|Séparateur décimal|Dezimalzeichen|Separador decimal|Десятичный знак|小数点|Ondalık ayırıcı
+A point or a comma|نقطة أو فاصلة|点或逗号|Un punto o una coma|Un point ou une virgule|Punkt oder Komma|Ponto ou vírgula|Точка или запятая|点またはカンマ|Nokta veya virgül
+Entry|الإدخال|输入方式|Entrada|Saisie|Eingabe|Entrada|Ввод|入力|Giriş
+Write fractions and roots as in a textbook, or on one line|كتابة الكسور والجذور كما في الكتب أو في سطر واحد|像课本一样书写分数和根号，或写在一行|Fracciones y raíces como en un libro, o en una línea|Fractions et racines comme dans un manuel, ou sur une ligne|Brüche und Wurzeln wie im Lehrbuch oder in einer Zeile|Frações e raízes como em um livro, ou em uma linha|Дроби и корни как в учебнике или в одну строку|分数や根号を教科書どおり、または 1 行で入力|Kesir ve kökleri kitaptaki gibi veya tek satırda yazın
+Textbook|كالكتاب|课本|Libro|Manuel|Lehrbuch|Livro|Учебник|教科書|Kitap
+One line|سطر واحد|单行|Una línea|Une ligne|Eine Zeile|Uma linha|Строка|1 行|Tek satır
+Fractions|الكسور|分数|Fracciones|Fractions|Brüche|Frações|Дроби|分数|Kesirler
+Improper or mixed|كسر غير حقيقي أو عدد كسري|假分数或带分数|Impropias o mixtas|Impropres ou mixtes|Unecht oder gemischt|Impróprias ou mistas|Неправильные или смешанные|仮分数または帯分数|Bileşik veya tam sayılı
+Complex results|النتائج المركبة|复数结果|Resultados complejos|Résultats complexes|Komplexe Ergebnisse|Resultados complexos|Комплексные результаты|複素数の結果|Karmaşık sonuçlar
+Rectangular or polar|ديكارتية أو قطبية|直角坐标或极坐标|Rectangulares o polares|Algébriques ou polaires|Kartesisch oder polar|Retangulares ou polares|Алгебраическая или полярная форма|直交または極形式|Kartezyen veya kutupsal
+Frequency column|عمود التكرار|频数列|Columna de frecuencia|Colonne d’effectifs|Häufigkeitsspalte|Coluna de frequência|Столбец частот|度数の列|Sıklık sütunu
+How often each value occurs in statistics|عدد مرات تكرار كل قيمة في الإحصاء|统计中每个值出现的次数|Cuántas veces aparece cada valor en estadística|Combien de fois chaque valeur apparaît dans les statistiques|Wie oft jeder Wert in der Statistik vorkommt|Quantas vezes cada valor aparece na estatística|Сколько раз встречается каждое значение в статистике|統計で各値が現れる回数|İstatistikte her değerin kaç kez geçtiği
+Clear everything|مسح كل شيء|全部清除|Borrar todo|Tout effacer|Alles löschen|Limpar tudo|Очистить всё|すべて消去|Her şeyi temizle
+History, memory and calculator settings|السجل والذاكرة وإعدادات الحاسبة|历史记录、内存和计算器设置|Historial, memoria y ajustes de cálculo|Historique, mémoire et réglages de calcul|Verlauf, Speicher und Rechnereinstellungen|Histórico, memória e ajustes de cálculo|Журнал, память и настройки вычислений|履歴、メモリ、計算の設定|Geçmiş, bellek ve hesap ayarları
+Clear|مسح|清除|Borrar|Effacer|Löschen|Limpar|Очистить|消去|Temizle
+Click again|انقر مرة أخرى|再次单击|Otra vez|Encore une fois|Noch einmal|De novo|Ещё раз|もう一度|Yeniden tıkla
+Keyboard|لوحة المفاتيح|键盘|Teclado|Clavier|Tastatur|Teclado|Клавиатура|キーボード|Klavye
+Equals|يساوي|等于|Igual|Égal|Ist gleich|Igual|Равно|イコール|Eşittir
+Decimal result|نتيجة عشرية|小数结果|Resultado decimal|Résultat décimal|Dezimalergebnis|Resultado decimal|Десятичный результат|小数の結果|Ondalık sonuç
+Exact or decimal|دقيقة أو عشرية|精确值或小数|Exacto o decimal|Exact ou décimal|Exakt oder dezimal|Exato ou decimal|Точно или десятично|厳密値または小数|Kesin veya ondalık
+Clear entry|مسح الإدخال|清除输入|Borrar entrada|Effacer la saisie|Eingabe löschen|Limpar entrada|Очистить ввод|入力を消去|Girişi temizle
+Change sign|تغيير الإشارة|改变符号|Cambiar signo|Changer le signe|Vorzeichen ändern|Trocar sinal|Сменить знак|符号を変更|İşareti değiştir
+sin, cos, tan|sin، cos، tan|sin、cos、tan|sin, cos, tan|sin, cos, tan|sin, cos, tan|sin, cos, tan|sin, cos, tan|sin、cos、tan|sin, cos, tan
+Square root|الجذر التربيعي|平方根|Raíz cuadrada|Racine carrée|Quadratwurzel|Raiz quadrada|Квадратный корень|平方根|Karekök
+Square|التربيع|平方|Cuadrado|Carré|Quadrat|Quadrado|Квадрат|2 乗|Kare
+Fraction|كسر|分数|Fracción|Fraction|Bruch|Fração|Дробь|分数|Kesir
+Calculator pages|صفحات الحاسبة|计算器页面|Páginas de la calculadora|Pages de la calculatrice|Rechnerseiten|Páginas da calculadora|Страницы калькулятора|電卓のページ|Hesap makinesi sayfaları
+Save to memory|الحفظ في الذاكرة|存入内存|Guardar en memoria|Mettre en mémoire|Im Speicher ablegen|Guardar na memória|Сохранить в память|メモリに保存|Belleğe kaydet
+Add to memory|الإضافة إلى الذاكرة|内存加|Sumar a la memoria|Ajouter à la mémoire|Zum Speicher addieren|Somar à memória|Прибавить к памяти|メモリに加算|Belleğe ekle
+Subtract from memory|الطرح من الذاكرة|内存减|Restar de la memoria|Soustraire de la mémoire|Vom Speicher abziehen|Subtrair da memória|Вычесть из памяти|メモリから減算|Bellekten çıkar
+Recall memory|استدعاء الذاكرة|读取内存|Recuperar memoria|Rappeler la mémoire|Speicher abrufen|Recuperar memória|Вызвать из памяти|メモリを呼び出す|Bellekten çağır
+Clear memory|مسح الذاكرة|清除内存|Borrar memoria|Effacer la mémoire|Speicher löschen|Limpar memória|Очистить память|メモリを消去|Belleği temizle
+Copy|نسخ|复制|Copiar|Copier|Kopieren|Copiar|Копировать|コピー|Kopyala
+Paste|لصق|粘贴|Pegar|Coller|Einfügen|Colar|Вставить|貼り付け|Yapıştır
+Version {v}|الإصدار {v}|版本 {v}|Versión {v}|Version {v}|Version {v}|Versão {v}|Версия {v}|バージョン {v}|Sürüm {v}
+Check for updates|البحث عن تحديثات|检查更新|Buscar actualizaciones|Rechercher des mises à jour|Nach Updates suchen|Verificar atualizações|Проверить обновления|更新を確認|Güncellemeleri denetle
+Checking for updates…|جارٍ البحث عن تحديثات…|正在检查更新…|Buscando actualizaciones…|Recherche de mises à jour…|Suche nach Updates…|Verificando atualizações…|Проверка обновлений…|更新を確認中…|Güncellemeler denetleniyor…
+You have the latest version.|لديك أحدث إصدار.|您使用的是最新版本。|Tienes la última versión.|Vous avez la dernière version.|Du hast die neueste Version.|Você tem a versão mais recente.|У вас последняя версия.|最新バージョンです。|En son sürümü kullanıyorsunuz.
+Couldn't check for updates. Is this PC online?|تعذر البحث عن تحديثات. هل الجهاز متصل بالإنترنت؟|无法检查更新。此电脑是否已联网？|No se pudo comprobar. ¿Hay conexión a Internet?|Vérification impossible. Ce PC est-il en ligne ?|Suche fehlgeschlagen. Ist dieser PC online?|Não foi possível verificar. Este PC está online?|Не удалось проверить. Есть ли подключение к сети?|更新を確認できません。PC はオンラインですか？|Denetlenemedi. Bu bilgisayar çevrimiçi mi?
+Version {v} is available.|الإصدار {v} متاح.|版本 {v} 可用。|La versión {v} está disponible.|La version {v} est disponible.|Version {v} ist verfügbar.|A versão {v} está disponível.|Доступна версия {v}.|バージョン {v} を利用できます。|Sürüm {v} kullanılabilir.
+Open the download page|فتح صفحة التنزيل|打开下载页面|Abrir la página de descarga|Ouvrir la page de téléchargement|Download-Seite öffnen|Abrir a página de download|Открыть страницу загрузки|ダウンロードページを開く|İndirme sayfasını aç
+Check for updates every day|البحث عن تحديثات كل يوم|每天检查更新|Buscar actualizaciones cada día|Rechercher des mises à jour chaque jour|Täglich nach Updates suchen|Verificar atualizações todos os dias|Проверять обновления каждый день|毎日更新を確認する|Güncellemeleri her gün denetle
+Asks GitHub for the newest version|يسأل GitHub عن أحدث إصدار|向 GitHub 查询最新版本|Consulta la última versión en GitHub|Demande la dernière version à GitHub|Fragt GitHub nach der neuesten Version|Consulta a versão mais nova no GitHub|Запрашивает новейшую версию на GitHub|GitHub に最新バージョンを問い合わせます|GitHub’dan en yeni sürümü sorar
+Made with Rust|صُنع بلغة Rust|使用 Rust 编写|Hecho con Rust|Fait avec Rust|Mit Rust erstellt|Feito com Rust|Сделано на Rust|Rust 製|Rust ile yapıldı
+Free and open source (MIT)|مجاني ومفتوح المصدر (MIT)|免费开源（MIT）|Gratis y de código abierto (MIT)|Gratuit et open source (MIT)|Kostenlos und quelloffen (MIT)|Gratuito e de código aberto (MIT)|Бесплатно, с открытым кодом (MIT)|無料のオープンソース（MIT）|Ücretsiz ve açık kaynak (MIT)
+Themes from OpenCode, typefaces Inter and Noto Sans|السمات من OpenCode، والخطوط Inter وNoto Sans|主题来自 OpenCode，字体为 Inter 和 Noto Sans|Temas de OpenCode, tipografías Inter y Noto Sans|Thèmes d’OpenCode, polices Inter et Noto Sans|Designs von OpenCode, Schriften Inter und Noto Sans|Temas do OpenCode, fontes Inter e Noto Sans|Темы OpenCode, шрифты Inter и Noto Sans|テーマ: OpenCode、書体: Inter と Noto Sans|Temalar OpenCode, yazı tipleri Inter ve Noto Sans
+Currency|العملات|货币|Moneda|Devises|Währung|Moeda|Валюта|通貨|Para birimi
+Volume|الحجم (السعة)|体积|Volumen|Volume|Volumen|Volume|Объём|体積|Hacim
+Length|الطول|长度|Longitud|Longueur|Länge|Comprimento|Длина|長さ|Uzunluk
+Weight and mass|الوزن والكتلة|重量和质量|Peso y masa|Poids et masse|Gewicht und Masse|Peso e massa|Вес и масса|重量と質量|Ağırlık ve kütle
+Temperature|درجة الحرارة|温度|Temperatura|Température|Temperatur|Temperatura|Температура|温度|Sıcaklık
+Energy|الطاقة|能量|Energía|Énergie|Energie|Energia|Энергия|エネルギー|Enerji
+Area|المساحة|面积|Área|Surface|Fläche|Área|Площадь|面積|Alan
+Speed|السرعة|速度|Velocidad|Vitesse|Geschwindigkeit|Velocidade|Скорость|速度|Hız
+Time|الوقت|时间|Tiempo|Temps|Zeit|Tempo|Время|時間|Zaman
+Power|القدرة|功率|Potencia|Puissance|Leistung|Potência|Мощность|仕事率|Güç
+Pressure|الضغط|压力|Presión|Pression|Druck|Pressão|Давление|圧力|Basınç
+Angle|الزاوية|角度|Ángulo|Angle|Winkel|Ângulo|Угол|角度|Açı
+Fuel use|استهلاك الوقود|油耗|Consumo de combustible|Consommation|Kraftstoffverbrauch|Consumo de combustível|Расход топлива|燃費|Yakıt tüketimi
+Milliliters|مليلتر|毫升|Mililitros|Millilitres|Milliliter|Mililitros|Миллилитры|ミリリットル|Mililitre
+Cubic centimeters|سنتيمتر مكعب|立方厘米|Centímetros cúbicos|Centimètres cubes|Kubikzentimeter|Centímetros cúbicos|Кубические сантиметры|立方センチメートル|Santimetreküp
+Liters|لتر|升|Litros|Litres|Liter|Litros|Литры|リットル|Litre
+Cubic meters|متر مكعب|立方米|Metros cúbicos|Mètres cubes|Kubikmeter|Metros cúbicos|Кубические метры|立方メートル|Metreküp
+Teaspoons (US)|ملعقة صغيرة (أمريكية)|茶匙（美制）|Cucharaditas (EE. UU.)|Cuillères à café (US)|Teelöffel (US)|Colheres de chá (EUA)|Чайные ложки (США)|小さじ（米国）|Çay kaşığı (ABD)
+Tablespoons (US)|ملعقة كبيرة (أمريكية)|汤匙（美制）|Cucharadas (EE. UU.)|Cuillères à soupe (US)|Esslöffel (US)|Colheres de sopa (EUA)|Столовые ложки (США)|大さじ（米国）|Yemek kaşığı (ABD)
+Fluid ounces (US)|أونصة سائلة (أمريكية)|液盎司（美制）|Onzas líquidas (EE. UU.)|Onces liquides (US)|Flüssigunzen (US)|Onças líquidas (EUA)|Жидкие унции (США)|液量オンス（米国）|Sıvı ons (ABD)
+Cups (US)|كوب (أمريكي)|杯（美制）|Tazas (EE. UU.)|Tasses (US)|Tassen (US)|Xícaras (EUA)|Чашки (США)|カップ（米国）|Su bardağı (ABD)
+Pints (US)|باينت (أمريكي)|品脱（美制）|Pintas (EE. UU.)|Pintes (US)|Pints (US)|Pintas (EUA)|Пинты (США)|パイント（米国）|Pint (ABD)
+Quarts (US)|كوارت (أمريكي)|夸脱（美制）|Cuartos (EE. UU.)|Quarts (US)|Quarts (US)|Quartos (EUA)|Кварты (США)|クォート（米国）|Kuart (ABD)
+Gallons (US)|غالون (أمريكي)|加仑（美制）|Galones (EE. UU.)|Gallons (US)|Gallonen (US)|Galões (EUA)|Галлоны (США)|ガロン（米国）|Galon (ABD)
+Cubic inches|بوصة مكعبة|立方英寸|Pulgadas cúbicas|Pouces cubes|Kubikzoll|Polegadas cúbicas|Кубические дюймы|立方インチ|İnçküp
+Cubic feet|قدم مكعبة|立方英尺|Pies cúbicos|Pieds cubes|Kubikfuß|Pés cúbicos|Кубические футы|立方フィート|Fitküp
+Cubic yards|ياردة مكعبة|立方码|Yardas cúbicas|Yards cubes|Kubikyard|Jardas cúbicas|Кубические ярды|立方ヤード|Yardaküp
+Fluid ounces (UK)|أونصة سائلة (بريطانية)|液盎司（英制）|Onzas líquidas (RU)|Onces liquides (RU)|Flüssigunzen (UK)|Onças líquidas (RU)|Жидкие унции (Брит.)|液量オンス（英国）|Sıvı ons (BK)
+Pints (UK)|باينت (بريطاني)|品脱（英制）|Pintas (RU)|Pintes (RU)|Pints (UK)|Pintas (RU)|Пинты (Брит.)|パイント（英国）|Pint (BK)
+Gallons (UK)|غالون (بريطاني)|加仑（英制）|Galones (RU)|Gallons (RU)|Gallonen (UK)|Galões (RU)|Галлоны (Брит.)|ガロン（英国）|Galon (BK)
+Nanometers|نانومتر|纳米|Nanómetros|Nanomètres|Nanometer|Nanômetros|Нанометры|ナノメートル|Nanometre
+Micrometers|ميكرومتر|微米|Micrómetros|Micromètres|Mikrometer|Micrômetros|Микрометры|マイクロメートル|Mikrometre
+Millimeters|مليمتر|毫米|Milímetros|Millimètres|Millimeter|Milímetros|Миллиметры|ミリメートル|Milimetre
+Centimeters|سنتيمتر|厘米|Centímetros|Centimètres|Zentimeter|Centímetros|Сантиметры|センチメートル|Santimetre
+Meters|متر|米|Metros|Mètres|Meter|Metros|Метры|メートル|Metre
+Kilometers|كيلومتر|千米|Kilómetros|Kilomètres|Kilometer|Quilômetros|Километры|キロメートル|Kilometre
+Inches|بوصة|英寸|Pulgadas|Pouces|Zoll|Polegadas|Дюймы|インチ|İnç
+Feet|قدم|英尺|Pies|Pieds|Fuß|Pés|Футы|フィート|Fit
+Yards|ياردة|码|Yardas|Yards|Yards|Jardas|Ярды|ヤード|Yarda
+Miles|ميل|英里|Millas|Miles|Meilen|Milhas|Мили|マイル|Mil
+Nautical miles|ميل بحري|海里|Millas náuticas|Milles marins|Seemeilen|Milhas náuticas|Морские мили|海里|Deniz mili
+Astronomical units|وحدة فلكية|天文单位|Unidades astronómicas|Unités astronomiques|Astronomische Einheiten|Unidades astronômicas|Астрономические единицы|天文単位|Astronomik birim
+Light-years|سنة ضوئية|光年|Años luz|Années-lumière|Lichtjahre|Anos-luz|Световые годы|光年|Işık yılı
+Carats|قيراط|克拉|Quilates|Carats|Karat|Quilates|Караты|カラット|Karat
+Milligrams|مليغرام|毫克|Miligramos|Milligrammes|Milligramm|Miligramas|Миллиграммы|ミリグラム|Miligram
+Centigrams|سنتيغرام|厘克|Centigramos|Centigrammes|Zentigramm|Centigramas|Сантиграммы|センチグラム|Santigram
+Grams|غرام|克|Gramos|Grammes|Gramm|Gramas|Граммы|グラム|Gram
+Kilograms|كيلوغرام|千克|Kilogramos|Kilogrammes|Kilogramm|Quilogramas|Килограммы|キログラム|Kilogram
+Metric tonnes|طن متري|公吨|Toneladas métricas|Tonnes|Tonnen|Toneladas|Тонны|トン|Metrik ton
+Grains|حبة|格令|Granos|Grains|Gran|Grãos|Граны|グレーン|Grain
+Troy ounces|أونصة ترويسية|金衡盎司|Onzas troy|Onces troy|Feinunzen|Onças troy|Тройские унции|トロイオンス|Troy ons
+Ounces|أونصة|盎司|Onzas|Onces|Unzen|Onças|Унции|オンス|Ons
+Pounds|رطل|磅|Libras|Livres|Pfund|Libras|Фунты|ポンド|Libre
+Stone|ستون|英石|Stones|Stones|Stone|Stones|Стоуны|ストーン|Stone
+Short tons (US)|طن قصير (أمريكي)|短吨（美制）|Toneladas cortas (EE. UU.)|Tonnes courtes (US)|Short tons (US)|Toneladas curtas (EUA)|Короткие тонны (США)|米トン|Kısa ton (ABD)
+Long tons (UK)|طن طويل (بريطاني)|长吨（英制）|Toneladas largas (RU)|Tonnes longues (RU)|Long tons (UK)|Toneladas longas (RU)|Длинные тонны (Брит.)|英トン|Uzun ton (BK)
+Celsius|سيليزية|摄氏度|Celsius|Celsius|Celsius|Celsius|Цельсий|セルシウス度|Santigrat
+Fahrenheit|فهرنهايت|华氏度|Fahrenheit|Fahrenheit|Fahrenheit|Fahrenheit|Фаренгейт|華氏|Fahrenhayt
+Kelvin|كلفن|开尔文|Kelvin|Kelvin|Kelvin|Kelvin|Кельвин|ケルビン|Kelvin
+Joules|جول|焦耳|Julios|Joules|Joule|Joules|Джоули|ジュール|Joule
+Kilojoules|كيلوجول|千焦|Kilojulios|Kilojoules|Kilojoule|Quilojoules|Килоджоули|キロジュール|Kilojoule
+Electronvolts|إلكترون فولت|电子伏特|Electronvoltios|Électronvolts|Elektronenvolt|Elétrons-volt|Электронвольты|電子ボルト|Elektronvolt
+Thermal calories|سعرة حرارية|热化学卡|Calorías térmicas|Calories thermiques|Kalorien|Calorias térmicas|Калории|熱力学カロリー|Kalori
+Food calories|سعرة غذائية|食物卡路里|Calorías alimentarias|Calories alimentaires|Kilokalorien|Calorias alimentares|Килокалории|食品カロリー|Besin kalorisi
+Watt-hours|واط ساعة|瓦时|Vatios hora|Wattheures|Wattstunden|Watts-hora|Ватт-часы|ワット時|Watt saat
+Kilowatt-hours|كيلوواط ساعة|千瓦时|Kilovatios hora|Kilowattheures|Kilowattstunden|Quilowatts-hora|Киловатт-часы|キロワット時|Kilowatt saat
+Foot-pounds|قدم رطل|英尺磅|Pies libra|Pieds-livres|Foot-pound|Pés-libra|Фут-фунты|フィートポンド|Fit libre
+British thermal units|وحدة حرارية بريطانية|英热单位|Unidades térmicas británicas|British thermal units|Britische Wärmeeinheiten|Unidades térmicas britânicas|Британские тепловые единицы|英熱量|İngiliz ısı birimi
+Square millimeters|مليمتر مربع|平方毫米|Milímetros cuadrados|Millimètres carrés|Quadratmillimeter|Milímetros quadrados|Квадратные миллиметры|平方ミリメートル|Milimetrekare
+Square centimeters|سنتيمتر مربع|平方厘米|Centímetros cuadrados|Centimètres carrés|Quadratzentimeter|Centímetros quadrados|Квадратные сантиметры|平方センチメートル|Santimetrekare
+Square meters|متر مربع|平方米|Metros cuadrados|Mètres carrés|Quadratmeter|Metros quadrados|Квадратные метры|平方メートル|Metrekare
+Hectares|هكتار|公顷|Hectáreas|Hectares|Hektar|Hectares|Гектары|ヘクタール|Hektar
+Square kilometers|كيلومتر مربع|平方千米|Kilómetros cuadrados|Kilomètres carrés|Quadratkilometer|Quilômetros quadrados|Квадратные километры|平方キロメートル|Kilometrekare
+Feddans|فدان مصري|费丹|Feddanes|Feddans|Feddan|Feddans|Федданы|フェッダーン|Feddan
+Square inches|بوصة مربعة|平方英寸|Pulgadas cuadradas|Pouces carrés|Quadratzoll|Polegadas quadradas|Квадратные дюймы|平方インチ|İnçkare
+Square feet|قدم مربعة|平方英尺|Pies cuadrados|Pieds carrés|Quadratfuß|Pés quadrados|Квадратные футы|平方フィート|Fitkare
+Square yards|ياردة مربعة|平方码|Yardas cuadradas|Yards carrés|Quadratyard|Jardas quadradas|Квадратные ярды|平方ヤード|Yardakare
+Acres|أكر|英亩|Acres|Acres|Acre|Acres|Акры|エーカー|Akre
+Square miles|ميل مربع|平方英里|Millas cuadradas|Miles carrés|Quadratmeilen|Milhas quadradas|Квадратные мили|平方マイル|Milkare
+Centimeters per second|سنتيمتر في الثانية|厘米/秒|Centímetros por segundo|Centimètres par seconde|Zentimeter pro Sekunde|Centímetros por segundo|Сантиметры в секунду|センチメートル毎秒|Santimetre/saniye
+Meters per second|متر في الثانية|米/秒|Metros por segundo|Mètres par seconde|Meter pro Sekunde|Metros por segundo|Метры в секунду|メートル毎秒|Metre/saniye
+Kilometers per hour|كيلومتر في الساعة|千米/时|Kilómetros por hora|Kilomètres par heure|Kilometer pro Stunde|Quilômetros por hora|Километры в час|キロメートル毎時|Kilometre/saat
+Feet per second|قدم في الثانية|英尺/秒|Pies por segundo|Pieds par seconde|Fuß pro Sekunde|Pés por segundo|Футы в секунду|フィート毎秒|Fit/saniye
+Miles per hour|ميل في الساعة|英里/时|Millas por hora|Miles par heure|Meilen pro Stunde|Milhas por hora|Мили в час|マイル毎時|Mil/saat
+Knots|عقدة|节|Nudos|Nœuds|Knoten|Nós|Узлы|ノット|Knot
+Mach (at 15 °C)|ماخ (عند 15 °C)|马赫（15 °C）|Mach (a 15 °C)|Mach (à 15 °C)|Mach (bei 15 °C)|Mach (a 15 °C)|Мах (при 15 °C)|マッハ（15 °C）|Mach (15 °C)
+Microseconds|ميكروثانية|微秒|Microsegundos|Microsecondes|Mikrosekunden|Microssegundos|Микросекунды|マイクロ秒|Mikrosaniye
+Milliseconds|مللي ثانية|毫秒|Milisegundos|Millisecondes|Millisekunden|Milissegundos|Миллисекунды|ミリ秒|Milisaniye
+Seconds|ثانية|秒|Segundos|Secondes|Sekunden|Segundos|Секунды|秒|Saniye
+Minutes|دقيقة|分钟|Minutos|Minutes|Minuten|Minutos|Минуты|分|Dakika
+Hours|ساعة|小时|Horas|Heures|Stunden|Horas|Часы|時間|Saat
+Days|الأيام|天|Días|Jours|Tage|Dias|Дни|日|Gün
+Weeks|أسبوع|周|Semanas|Semaines|Wochen|Semanas|Недели|週|Hafta
+Years|السنوات|年|Años|Années|Jahre|Anos|Годы|年|Yıl
+Watts|واط|瓦|Vatios|Watts|Watt|Watts|Ватты|ワット|Watt
+Kilowatts|كيلوواط|千瓦|Kilovatios|Kilowatts|Kilowatt|Quilowatts|Киловатты|キロワット|Kilowatt
+Megawatts|ميغاواط|兆瓦|Megavatios|Mégawatts|Megawatt|Megawatts|Мегаватты|メガワット|Megawatt
+Horsepower (US)|حصان (أمريكي)|马力（美制）|Caballos de fuerza (EE. UU.)|Chevaux-vapeur (US)|Pferdestärken (US)|Cavalos-vapor (EUA)|Лошадиные силы (США)|馬力（米国）|Beygir gücü (ABD)
+Horsepower (metric)|حصان (متري)|马力（公制）|Caballos de vapor (métricos)|Chevaux-vapeur (métriques)|Pferdestärken (metrisch)|Cavalos-vapor (métricos)|Лошадиные силы (метр.)|馬力（メートル法）|Beygir gücü (metrik)
+Foot-pounds/minute|قدم رطل/دقيقة|英尺磅/分|Pies libra/minuto|Pieds-livres/minute|Foot-pound/Minute|Pés-libra/minuto|Фут-фунты/минута|フィートポンド/分|Fit libre/dakika
+BTUs/minute|وحدة حرارية بريطانية/دقيقة|英热单位/分|BTU/minuto|BTU/minute|BTU/Minute|BTU/minuto|БТЕ/минута|BTU/分|BTU/dakika
+Bits|بت|比特|Bits|Bits|Bit|Bits|Биты|ビット|Bit
+Bytes|بايت|字节|Bytes|Octets|Byte|Bytes|Байты|バイト|Bayt
+Kilobytes|كيلوبايت|千字节|Kilobytes|Kilooctets|Kilobyte|Quilobytes|Килобайты|キロバイト|Kilobayt
+Kibibytes|كيبيبايت|Kibibyte (KiB)|Kibibytes|Kibioctets|Kibibyte|Kibibytes|Кибибайты|キビバイト|Kibibayt
+Megabits|ميغابت|兆比特|Megabits|Mégabits|Megabit|Megabits|Мегабиты|メガビット|Megabit
+Megabytes|ميغابايت|兆字节|Megabytes|Mégaoctets|Megabyte|Megabytes|Мегабайты|メガバイト|Megabayt
+Mebibytes|ميبيبايت|Mebibyte (MiB)|Mebibytes|Mébioctets|Mebibyte|Mebibytes|Мебибайты|メビバイト|Mebibayt
+Gigabytes|غيغابايت|吉字节 (GB)|Gigabytes|Gigaoctets|Gigabyte|Gigabytes|Гигабайты|ギガバイト|Gigabayt
+Gibibytes|غيبيبايت|Gibibyte (GiB)|Gibibytes|Gibioctets|Gibibyte|Gibibytes|Гибибайты|ギビバイト|Gibibayt
+Gigabits|غيغابت|吉比特 (Gb)|Gigabits|Gigabits|Gigabit|Gigabits|Гигабиты|ギガビット|Gigabit
+Terabytes|تيرابايت|太字节 (TB)|Terabytes|Téraoctets|Terabyte|Terabytes|Терабайты|テラバイト|Terabayt
+Tebibytes|تيبيبايت|Tebibyte (TiB)|Tebibytes|Tébioctets|Tebibyte|Tebibytes|Тебибайты|テビバイト|Tebibayt
+Atmospheres|ضغط جوي|标准大气压|Atmósferas|Atmosphères|Atmosphären|Atmosferas|Атмосферы|気圧|Atmosfer
+Bars|بار|巴|Bares|Bars|Bar|Bares|Бары|バール|Bar
+Pascals|باسكال|帕斯卡|Pascales|Pascals|Pascal|Pascals|Паскали|パスカル|Paskal
+Kilopascals|كيلوباسكال|千帕|Kilopascales|Kilopascals|Kilopascal|Quilopascals|Килопаскали|キロパスカル|Kilopaskal
+Millimeters of mercury|مليمتر زئبق|毫米汞柱|Milímetros de mercurio|Millimètres de mercure|Millimeter Quecksilbersäule|Milímetros de mercúrio|Миллиметры ртутного столба|水銀柱ミリメートル|Milimetre cıva
+Pounds per square inch|رطل لكل بوصة مربعة|磅/平方英寸|Libras por pulgada cuadrada|Livres par pouce carré|Pfund pro Quadratzoll|Libras por polegada quadrada|Фунты на квадратный дюйм|ポンド毎平方インチ|Libre/inçkare
+Degrees|درجات|度|Grados|Degrés|Grad|Graus|Градусы|度|Derece
+Radians|راديان|弧度|Radianes|Radians|Radiant|Radianos|Радианы|ラジアン|Radyan
+Gradians|غراد|百分度|Gradianes|Grades|Gon|Grados|Грады|グラード|Grad
+Liters per 100 km|لتر لكل 100 كم|升/100 千米|Litros por 100 km|Litres aux 100 km|Liter pro 100 km|Litros por 100 km|Литры на 100 км|リットル/100 km|Litre/100 km
+Miles per gallon (US)|ميل لكل غالون (أمريكي)|英里/加仑（美制）|Millas por galón (EE. UU.)|Miles par gallon (US)|Meilen pro Gallone (US)|Milhas por galão (EUA)|Мили на галлон (США)|マイル/ガロン（米国）|Mil/galon (ABD)
+Miles per gallon (UK)|ميل لكل غالون (بريطاني)|英里/加仑（英制）|Millas por galón (RU)|Miles par gallon (RU)|Meilen pro Gallone (UK)|Milhas por galão (RU)|Мили на галлон (Брит.)|マイル/ガロン（英国）|Mil/galon (BK)
+Kilometers per liter|كيلومتر لكل لتر|千米/升|Kilómetros por litro|Kilomètres par litre|Kilometer pro Liter|Quilômetros por litro|Километры на литр|キロメートル/リットル|Kilometre/litre
+US dollar|دولار أمريكي|美元|Dólar estadounidense|Dollar américain|US-Dollar|Dólar americano|Доллар США|米ドル|ABD doları
+Euro|يورو|欧元|Euro|Euro|Euro|Euro|Евро|ユーロ|Euro
+British pound|جنيه إسترليني|英镑|Libra esterlina|Livre sterling|Britisches Pfund|Libra esterlina|Фунт стерлингов|英ポンド|İngiliz sterlini
+Egyptian pound|جنيه مصري|埃及镑|Libra egipcia|Livre égyptienne|Ägyptisches Pfund|Libra egípcia|Египетский фунт|エジプトポンド|Mısır lirası
+Saudi riyal|ريال سعودي|沙特里亚尔|Riyal saudí|Riyal saoudien|Saudi-Riyal|Rial saudita|Саудовский риял|サウジリヤル|Suudi riyali
+UAE dirham|درهم إماراتي|阿联酋迪拉姆|Dírham de los EAU|Dirham des EAU|VAE-Dirham|Dirham dos EAU|Дирхам ОАЭ|UAE ディルハム|BAE dirhemi
+Kuwaiti dinar|دينار كويتي|科威特第纳尔|Dinar kuwaití|Dinar koweïtien|Kuwait-Dinar|Dinar kuwaitiano|Кувейтский динар|クウェートディナール|Kuveyt dinarı
+Qatari riyal|ريال قطري|卡塔尔里亚尔|Riyal catarí|Riyal qatari|Katar-Riyal|Rial catari|Катарский риал|カタールリヤル|Katar riyali
+Bahraini dinar|دينار بحريني|巴林第纳尔|Dinar bareiní|Dinar bahreïni|Bahrain-Dinar|Dinar bareinita|Бахрейнский динар|バーレーンディナール|Bahreyn dinarı
+Omani rial|ريال عماني|阿曼里亚尔|Rial omaní|Rial omanais|Omanischer Rial|Rial omanense|Оманский риал|オマーンリアル|Umman riyali
+Jordanian dinar|دينار أردني|约旦第纳尔|Dinar jordano|Dinar jordanien|Jordanischer Dinar|Dinar jordaniano|Иорданский динар|ヨルダンディナール|Ürdün dinarı
+Japanese yen|ين ياباني|日元|Yen japonés|Yen japonais|Japanischer Yen|Iene japonês|Японская иена|日本円|Japon yeni
+Chinese yuan|يوان صيني|人民币|Yuan chino|Yuan chinois|Chinesischer Yuan|Yuan chinês|Китайский юань|中国人民元|Çin yuanı
+Swiss franc|فرنك سويسري|瑞士法郎|Franco suizo|Franc suisse|Schweizer Franken|Franco suíço|Швейцарский франк|スイスフラン|İsviçre frangı
+Canadian dollar|دولار كندي|加元|Dólar canadiense|Dollar canadien|Kanadischer Dollar|Dólar canadense|Канадский доллар|カナダドル|Kanada doları
+Australian dollar|دولار أسترالي|澳元|Dólar australiano|Dollar australien|Australischer Dollar|Dólar australiano|Австралийский доллар|豪ドル|Avustralya doları
+New Zealand dollar|دولار نيوزيلندي|新西兰元|Dólar neozelandés|Dollar néo-zélandais|Neuseeland-Dollar|Dólar neozelandês|Новозеландский доллар|ニュージーランドドル|Yeni Zelanda doları
+Indian rupee|روبية هندية|印度卢比|Rupia india|Roupie indienne|Indische Rupie|Rupia indiana|Индийская рупия|インドルピー|Hindistan rupisi
+Pakistani rupee|روبية باكستانية|巴基斯坦卢比|Rupia pakistaní|Roupie pakistanaise|Pakistanische Rupie|Rupia paquistanesa|Пакистанская рупия|パキスタンルピー|Pakistan rupisi
+Turkish lira|ليرة تركية|土耳其里拉|Lira turca|Livre turque|Türkische Lira|Lira turca|Турецкая лира|トルコリラ|Türk lirası
+Israeli shekel|شيكل إسرائيلي|以色列新谢克尔|Séquel israelí|Shekel israélien|Israelischer Schekel|Shekel israelense|Израильский шекель|イスラエルシェケル|İsrail şekeli
+Lebanese pound|ليرة لبنانية|黎巴嫩镑|Libra libanesa|Livre libanaise|Libanesisches Pfund|Libra libanesa|Ливанский фунт|レバノンポンド|Lübnan lirası
+Iraqi dinar|دينار عراقي|伊拉克第纳尔|Dinar iraquí|Dinar irakien|Irakischer Dinar|Dinar iraquiano|Иракский динар|イラクディナール|Irak dinarı
+Moroccan dirham|درهم مغربي|摩洛哥迪拉姆|Dírham marroquí|Dirham marocain|Marokkanischer Dirham|Dirham marroquino|Марокканский дирхам|モロッコディルハム|Fas dirhemi
+Tunisian dinar|دينار تونسي|突尼斯第纳尔|Dinar tunecino|Dinar tunisien|Tunesischer Dinar|Dinar tunisiano|Тунисский динар|チュニジアディナール|Tunus dinarı
+Algerian dinar|دينار جزائري|阿尔及利亚第纳尔|Dinar argelino|Dinar algérien|Algerischer Dinar|Dinar argelino|Алжирский динар|アルジェリアディナール|Cezayir dinarı
+Libyan dinar|دينار ليبي|利比亚第纳尔|Dinar libio|Dinar libyen|Libyscher Dinar|Dinar líbio|Ливийский динар|リビアディナール|Libya dinarı
+Sudanese pound|جنيه سوداني|苏丹镑|Libra sudanesa|Livre soudanaise|Sudanesisches Pfund|Libra sudanesa|Суданский фунт|スーダンポンド|Sudan lirası
+South African rand|راند جنوب أفريقي|南非兰特|Rand sudafricano|Rand sud-africain|Südafrikanischer Rand|Rand sul-africano|Южноафриканский рэнд|南アフリカランド|Güney Afrika randı
+Nigerian naira|نايرا نيجيرية|尼日利亚奈拉|Naira nigeriana|Naira nigérian|Nigerianischer Naira|Naira nigeriana|Нигерийская найра|ナイジェリアナイラ|Nijerya nairası
+Russian ruble|روبل روسي|俄罗斯卢布|Rublo ruso|Rouble russe|Russischer Rubel|Rublo russo|Российский рубль|ロシアルーブル|Rus rublesi
+Ukrainian hryvnia|هريفنيا أوكرانية|乌克兰格里夫纳|Grivna ucraniana|Hryvnia ukrainienne|Ukrainische Hrywnja|Hryvnia ucraniana|Украинская гривна|ウクライナフリヴニャ|Ukrayna grivnası
+Polish zloty|زلوتي بولندي|波兰兹罗提|Esloti polaco|Zloty polonais|Polnischer Złoty|Zloty polonês|Польский злотый|ポーランドズウォティ|Polonya zlotisi
+Swedish krona|كرونة سويدية|瑞典克朗|Corona sueca|Couronne suédoise|Schwedische Krone|Coroa sueca|Шведская крона|スウェーデンクローナ|İsveç kronu
+Norwegian krone|كرونة نرويجية|挪威克朗|Corona noruega|Couronne norvégienne|Norwegische Krone|Coroa norueguesa|Норвежская крона|ノルウェークローネ|Norveç kronu
+Danish krone|كرونة دنماركية|丹麦克朗|Corona danesa|Couronne danoise|Dänische Krone|Coroa dinamarquesa|Датская крона|デンマーククローネ|Danimarka kronu
+Czech koruna|كورونا تشيكية|捷克克朗|Corona checa|Couronne tchèque|Tschechische Krone|Coroa tcheca|Чешская крона|チェココルナ|Çek korunası
+Hungarian forint|فورنت مجري|匈牙利福林|Forinto húngaro|Forint hongrois|Ungarischer Forint|Forint húngaro|Венгерский форинт|ハンガリーフォリント|Macar forinti
+Brazilian real|ريال برازيلي|巴西雷亚尔|Real brasileño|Réal brésilien|Brasilianischer Real|Real brasileiro|Бразильский реал|ブラジルレアル|Brezilya reali
+Mexican peso|بيزو مكسيكي|墨西哥比索|Peso mexicano|Peso mexicain|Mexikanischer Peso|Peso mexicano|Мексиканское песо|メキシコペソ|Meksika pesosu
+South Korean won|وون كوري جنوبي|韩元|Won surcoreano|Won sud-coréen|Südkoreanischer Won|Won sul-coreano|Южнокорейская вона|韓国ウォン|Güney Kore wonu
+Singapore dollar|دولار سنغافوري|新加坡元|Dólar de Singapur|Dollar de Singapour|Singapur-Dollar|Dólar de Singapura|Сингапурский доллар|シンガポールドル|Singapur doları
+Hong Kong dollar|دولار هونغ كونغ|港元|Dólar de Hong Kong|Dollar de Hong Kong|Hongkong-Dollar|Dólar de Hong Kong|Гонконгский доллар|香港ドル|Hong Kong doları
+Thai baht|بات تايلاندي|泰铢|Baht tailandés|Baht thaïlandais|Thailändischer Baht|Baht tailandês|Тайский бат|タイバーツ|Tayland bahtı
+proton mass|كتلة البروتون|质子质量|masa del protón|masse du proton|Protonenmasse|massa do próton|масса протона|陽子の質量|proton kütlesi
+neutron mass|كتلة النيوترون|中子质量|masa del neutrón|masse du neutron|Neutronenmasse|massa do nêutron|масса нейтрона|中性子の質量|nötron kütlesi
+electron mass|كتلة الإلكترون|电子质量|masa del electrón|masse de l’électron|Elektronenmasse|massa do elétron|масса электрона|電子の質量|elektron kütlesi
+muon mass|كتلة الميون|μ子质量|masa del muon|masse du muon|Myonenmasse|massa do múon|масса мюона|ミューオンの質量|müon kütlesi
+Bohr radius|نصف قطر بور|玻尔半径|radio de Bohr|rayon de Bohr|Bohrscher Radius|raio de Bohr|радиус Бора|ボーア半径|Bohr yarıçapı
+Planck constant|ثابت بلانك|普朗克常数|constante de Planck|constante de Planck|Planck-Konstante|constante de Planck|постоянная Планка|プランク定数|Planck sabiti
+nuclear magneton|المغنيطون النووي|核磁子|magnetón nuclear|magnéton nucléaire|Kernmagneton|magnéton nuclear|ядерный магнетон|核磁子|nükleer magneton
+Bohr magneton|مغنيطون بور|玻尔磁子|magnetón de Bohr|magnéton de Bohr|Bohrsches Magneton|magnéton de Bohr|магнетон Бора|ボーア磁子|Bohr magnetonu
+reduced Planck constant|ثابت بلانك المخفض|约化普朗克常数|constante de Planck reducida|constante de Planck réduite|reduzierte Planck-Konstante|constante de Planck reduzida|приведённая постоянная Планка|換算プランク定数|indirgenmiş Planck sabiti
+fine-structure constant|ثابت البنية الدقيقة|精细结构常数|constante de estructura fina|constante de structure fine|Feinstrukturkonstante|constante de estrutura fina|постоянная тонкой структуры|微細構造定数|ince yapı sabiti
+classical electron radius|نصف قطر الإلكترون الكلاسيكي|经典电子半径|radio clásico del electrón|rayon classique de l’électron|klassischer Elektronenradius|raio clássico do elétron|классический радиус электрона|古典電子半径|klasik elektron yarıçapı
+Compton wavelength|طول موجة كومبتون|康普顿波长|longitud de onda de Compton|longueur d’onde de Compton|Compton-Wellenlänge|comprimento de onda de Compton|комптоновская длина волны|コンプトン波長|Compton dalga boyu
+proton gyromagnetic ratio|النسبة الجيرومغناطيسية للبروتون|质子旋磁比|razón giromagnética del protón|rapport gyromagnétique du proton|gyromagnetisches Verhältnis des Protons|razão giromagnética do próton|гиромагнитное отношение протона|陽子の磁気回転比|proton jiromanyetik oranı
+proton Compton wavelength|طول موجة كومبتون للبروتون|质子康普顿波长|longitud de onda de Compton del protón|longueur d’onde de Compton du proton|Compton-Wellenlänge des Protons|comprimento de onda de Compton do próton|комптоновская длина волны протона|陽子のコンプトン波長|proton Compton dalga boyu
+neutron Compton wavelength|طول موجة كومبتون للنيوترون|中子康普顿波长|longitud de onda de Compton del neutrón|longueur d’onde de Compton du neutron|Compton-Wellenlänge des Neutrons|comprimento de onda de Compton do nêutron|комптоновская длина волны нейтрона|中性子のコンプトン波長|nötron Compton dalga boyu
+Rydberg constant|ثابت ريدبرغ|里德伯常数|constante de Rydberg|constante de Rydberg|Rydberg-Konstante|constante de Rydberg|постоянная Ридберга|リュードベリ定数|Rydberg sabiti
+atomic mass unit|وحدة الكتلة الذرية|原子质量单位|unidad de masa atómica|unité de masse atomique|atomare Masseneinheit|unidade de massa atômica|атомная единица массы|原子質量単位|atomik kütle birimi
+proton magnetic moment|العزم المغناطيسي للبروتون|质子磁矩|momento magnético del protón|moment magnétique du proton|magnetisches Moment des Protons|momento magnético do próton|магнитный момент протона|陽子の磁気モーメント|proton manyetik momenti
+electron magnetic moment|العزم المغناطيسي للإلكترون|电子磁矩|momento magnético del electrón|moment magnétique de l’électron|magnetisches Moment des Elektrons|momento magnético do elétron|магнитный момент электрона|電子の磁気モーメント|elektron manyetik momenti
+neutron magnetic moment|العزم المغناطيسي للنيوترون|中子磁矩|momento magnético del neutrón|moment magnétique du neutron|magnetisches Moment des Neutrons|momento magnético do nêutron|магнитный момент нейтрона|中性子の磁気モーメント|nötron manyetik momenti
+muon magnetic moment|العزم المغناطيسي للميون|μ子磁矩|momento magnético del muon|moment magnétique du muon|magnetisches Moment des Myons|momento magnético do múon|магнитный момент мюона|ミューオンの磁気モーメント|müon manyetik momenti
+Faraday constant|ثابت فاراداي|法拉第常数|constante de Faraday|constante de Faraday|Faraday-Konstante|constante de Faraday|постоянная Фарадея|ファラデー定数|Faraday sabiti
+elementary charge|الشحنة الأولية|基本电荷|carga elemental|charge élémentaire|Elementarladung|carga elementar|элементарный заряд|電気素量|temel yük
+Avogadro constant|ثابت أفوغادرو|阿伏伽德罗常数|constante de Avogadro|constante d’Avogadro|Avogadro-Konstante|constante de Avogadro|постоянная Авогадро|アボガドロ定数|Avogadro sabiti
+Boltzmann constant|ثابت بولتزمان|玻尔兹曼常数|constante de Boltzmann|constante de Boltzmann|Boltzmann-Konstante|constante de Boltzmann|постоянная Больцмана|ボルツマン定数|Boltzmann sabiti
+molar volume of ideal gas|الحجم المولي للغاز المثالي|理想气体摩尔体积|volumen molar del gas ideal|volume molaire du gaz parfait|Molvolumen des idealen Gases|volume molar do gás ideal|молярный объём идеального газа|理想気体のモル体積|ideal gazın molar hacmi
+molar gas constant|ثابت الغازات العام|摩尔气体常数|constante de los gases|constante des gaz parfaits|universelle Gaskonstante|constante dos gases|универсальная газовая постоянная|気体定数|gaz sabiti
+speed of light in vacuum|سرعة الضوء في الفراغ|真空中光速|velocidad de la luz en el vacío|vitesse de la lumière dans le vide|Lichtgeschwindigkeit im Vakuum|velocidade da luz no vácuo|скорость света в вакууме|真空中の光速|boşlukta ışık hızı
+first radiation constant|ثابت الإشعاع الأول|第一辐射常数|primera constante de radiación|première constante de rayonnement|erste Strahlungskonstante|primeira constante de radiação|первая постоянная излучения|第一放射定数|birinci ışınım sabiti
+second radiation constant|ثابت الإشعاع الثاني|第二辐射常数|segunda constante de radiación|seconde constante de rayonnement|zweite Strahlungskonstante|segunda constante de radiação|вторая постоянная излучения|第二放射定数|ikinci ışınım sabiti
+Stefan-Boltzmann constant|ثابت ستيفان-بولتزمان|斯特藩-玻尔兹曼常数|constante de Stefan-Boltzmann|constante de Stefan-Boltzmann|Stefan-Boltzmann-Konstante|constante de Stefan-Boltzmann|постоянная Стефана-Больцмана|シュテファン・ボルツマン定数|Stefan-Boltzmann sabiti
+electric constant|الثابت الكهربائي|真空电容率|constante eléctrica|constante électrique|elektrische Feldkonstante|constante elétrica|электрическая постоянная|真空の誘電率|elektrik sabiti
+magnetic constant|الثابت المغناطيسي|真空磁导率|constante magnética|constante magnétique|magnetische Feldkonstante|constante magnética|магнитная постоянная|真空の透磁率|manyetik sabit
+magnetic flux quantum|كم التدفق المغناطيسي|磁通量子|cuanto de flujo magnético|quantum de flux magnétique|magnetisches Flussquantum|quantum de fluxo magnético|квант магнитного потока|磁束量子|manyetik akı kuantumu
+standard gravity|تسارع الجاذبية القياسي|标准重力加速度|gravedad estándar|pesanteur standard|Normfallbeschleunigung|gravidade padrão|стандартное ускорение свободного падения|標準重力加速度|standart yerçekimi
+conductance quantum|كم الموصلية|电导量子|cuanto de conductancia|quantum de conductance|Leitwertquantum|quantum de condutância|квант проводимости|コンダクタンス量子|iletkenlik kuantumu
+impedance of vacuum|معاوقة الفراغ|真空阻抗|impedancia del vacío|impédance du vide|Wellenwiderstand des Vakuums|impedância do vácuo|импеданс вакуума|真空のインピーダンス|boşluğun empedansı
+Celsius temperature|درجة الحرارة السيليزية|摄氏温度|temperatura Celsius|température Celsius|Celsius-Temperatur|temperatura Celsius|температура Цельсия|セルシウス温度|Santigrat sıcaklığı
+gravitational constant|ثابت الجاذبية|万有引力常数|constante gravitacional|constante gravitationnelle|Gravitationskonstante|constante gravitacional|гравитационная постоянная|万有引力定数|kütleçekim sabiti
+standard atmosphere|الضغط الجوي القياسي|标准大气压|atmósfera estándar|atmosphère normale|Normalatmosphäre|atmosfera padrão|стандартная атмосфера|標準大気圧|standart atmosfer

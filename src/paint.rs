@@ -11,23 +11,29 @@ use crate::display::{self, Hits};
 use crate::eval::format_int;
 use crate::expr::{F, K, T};
 use crate::graph::{self, Graph, FUNCTIONS};
-use crate::num::{Angle, Digits};
+use crate::lang::{self, t, tf};
+use crate::num::Angle;
 use crate::tables::{conversion_label, CONSTANTS};
 use crate::typeset::{row, text, var_name, Style};
-use crate::update::{Update, VERSION};
+use crate::update::Update;
 use crate::view;
 
 /// The layout never gets smaller than this; tiny windows scale it down.
-pub const MIN: (f32, f32) = (320.0, 520.0);
-pub const START: (f32, f32) = (376.0, 684.0);
+pub const MIN: (f32, f32) = (330.0, 560.0);
+pub const START: (f32, f32) = (384.0, 728.0);
 /// Wide windows show history and memory beside the keys.
-const WIDE: f32 = 620.0;
-const HEAD: f32 = 44.0;
+const WIDE: f32 = 640.0;
+/// Height of the title bar, and the edge around the panel under it.
+const HEAD: f32 = 36.0;
+const GUTTER: f32 = 5.0;
 
 #[derive(Clone, Copy, PartialEq)]
-enum Look {
+pub(crate) enum Look {
     Number,
     Function,
+    /// The one main action: the theme's text colour as a solid key.
+    Primary,
+    /// Something switched on.
     Accent,
     /// No background until hovered.
     Flat,
@@ -35,12 +41,14 @@ enum Look {
 
 struct Cap(&'static str, Act, Look);
 
-struct Painter<'a, 'b> {
-    a: Art<'b>,
-    app: &'a App,
+pub(crate) struct Painter<'a, 'b> {
+    pub a: Art<'b>,
+    pub app: &'a App,
     graph: &'a mut Graph,
     hits: Hits,
-    scroll: [Scroll; 4],
+    pub scroll: [Scroll; 4],
+    /// The settings show their search.
+    pub nav: bool,
     plot: Rect,
     blink: bool,
 }
@@ -57,7 +65,8 @@ impl App {
     pub fn paint(&mut self, blink: bool, w: u32, h: u32, scale: f32) -> Option<Pixmap> {
         let mut px = Pixmap::new(w, h)?;
         let k = scale.min(w as f32 / MIN.0).min(h as f32 / MIN.1).max(0.01);
-        let th = self.theme();
+        let th = self.colours();
+        lang::set(self.language());
         let mut t = self.t.take().unwrap_or_default();
         let mut graph = std::mem::take(&mut self.graph);
         let mut p = Painter {
@@ -67,13 +76,19 @@ impl App {
             hits: vec![],
             scroll: self.scroll,
             plot: Rect::default(),
+            nav: false,
             blink,
         };
         p.window(w as f32 / k, h as f32 / k);
-        let (hits, scroll, plot) = (p.hits, p.scroll, p.plot);
-        (self.hits, self.scroll, self.plot, self.k) = (hits, scroll, plot, k);
+        let (hits, scroll, plot, nav) = (p.hits, p.scroll, p.plot, p.nav);
+        // Settings know their length only after drawing: go again if that was past the end.
+        let beyond = scroll[3].at != self.scroll[3].at;
+        (self.hits, self.scroll, self.plot, self.k, self.nav) = (hits, scroll, plot, k, nav);
         self.graph = graph;
         self.t = Some(t);
+        if beyond {
+            return self.paint(blink, w, h, scale);
+        }
         Some(px)
     }
 }
@@ -84,64 +99,93 @@ impl Painter<'_, '_> {
         self.a.fill(rect(0.0, 0.0, w, h), 0.0, th.back, 1.0);
         let app = self.app;
         let wide = w >= WIDE && app.page.has_side();
+        let panel = rect(GUTTER, HEAD, w - 2.0 * GUTTER, h - HEAD - GUTTER);
+        self.a.fill(panel, 10.0, th.panel, 1.0);
+        self.a.frame(panel.inset(0.5), 10.0, th.line, 1.0, 1.0);
+        self.titlebar(w, wide);
         let side = if wide { (w * 0.36).min(340.0) } else { 0.0 };
-        let main = rect(0.0, 0.0, w - side, h);
-        self.header(main, wide);
-        let body = rect(8.0, HEAD, main.w - 16.0, h - HEAD - 8.0);
+        let mut body = panel.inset(7.0);
+        body.w -= side;
+        if matches!(app.page, Page::Standard | Page::Scientific) {
+            // One click between simple and scientific.
+            let items = [Page::Standard, Page::Scientific].map(|p| (t(p.title()), Act::Go(p)));
+            let sel = (app.page == Page::Scientific) as usize;
+            self.segments(rect(body.x, body.y, body.w, 32.0), &items, sel);
+            body.y += 40.0;
+            body.h -= 40.0;
+        }
         match app.page {
-            Page::Date => self.dates(body),
+            Page::Date => self.mirrored(body, |p| p.dates(body)),
             Page::Convert(c) => self.converter(c, body),
-            Page::Settings => self.settings(body),
+            Page::Settings => self.mirrored(body, |p| p.settings(body)),
             Page::Graphing => self.graphing(body),
             Page::Programmer => self.programmer(body),
             Page::Standard => self.standard(body),
             _ => self.scientific(body),
         }
         if wide {
-            self.side(rect(main.w + 4.0, 8.0, side - 12.0, h - 16.0), true);
+            let r = rect(body.x + body.w + 12.0, panel.y + 6.0, side - 12.0, panel.h - 12.0);
+            self.mirrored(r, |p| p.side(r, true));
+            self.a.fill(rect(r.x - 4.0, r.y, 1.0, r.h), 0.0, th.line, 1.0);
         } else if app.side && app.page.has_side() {
-            self.shade(rect(0.0, 0.0, w, h));
+            self.shade(rect(0.0, HEAD, w, h - HEAD));
             let top = (h * 0.3).max(HEAD + 40.0);
-            self.side(rect(0.0, top, w, h - top), false);
+            let r = rect(GUTTER, top, w - 2.0 * GUTTER, h - top - GUTTER);
+            self.mirrored(r, |p| p.side(r, false));
         }
         if app.drawer {
-            self.shade(rect(0.0, 0.0, w, h));
-            self.drawer(rect(0.0, 0.0, 264.0f32.min(w - 40.0), h));
+            self.shade(rect(0.0, HEAD, w, h - HEAD));
+            let r = rect(GUTTER, HEAD, 256.0f32.min(w - 40.0), h - HEAD - GUTTER);
+            self.mirrored(r, |p| p.drawer(r));
         }
+    }
+
+    /// Draw a part of the window the other way round in right-to-left languages.
+    pub fn mirrored(&mut self, r: Rect, f: impl FnOnce(&mut Self)) {
+        let before = self.a.mirror;
+        self.a.mirror = lang::rtl().then_some(2.0 * r.x + r.w);
+        f(self);
+        self.a.mirror = before;
+    }
+    /// Make a spot clickable.
+    pub fn hit(&mut self, r: Rect, act: Act) {
+        self.hits.push((self.a.place(r), act));
     }
 
     // ------------------------------------------------------------ building blocks
 
     /// Dim everything; a click there closes what is on top.
     fn shade(&mut self, r: Rect) {
-        self.a.fill(r, 0.0, [0, 0, 0], 0.35);
-        self.hits.push((r, Act::Away));
+        self.a.fill(r, 0.0, [0, 0, 0], if self.a.th.dark { 0.45 } else { 0.22 });
+        self.hit(r, Act::Away);
     }
-    fn button(&mut self, r: Rect, act: Act, look: Look, on: bool) -> Rgb {
+    pub fn button(&mut self, r: Rect, act: Act, look: Look, on: bool) -> Rgb {
         let th = self.a.th;
         let (hover, down) = (self.app.hover == act && on, self.app.down == act && on);
-        let q = 5.0f32.min(r.h / 4.0);
+        let q = 7.0f32.min(r.h / 4.0);
         let base = match look {
             Look::Number => Some(th.number),
             Look::Function => Some(th.function),
+            Look::Primary => Some(th.text),
             Look::Accent => Some(th.accent),
             Look::Flat => None,
         };
         if let Some(c) = base {
             self.a.fill(r, q, c, 1.0);
-            if !th.dark && look != Look::Accent {
-                self.a.frame(r.inset(0.5), q, th.line, 0.8, 1.0);
+            if matches!(look, Look::Number | Look::Function) {
+                self.a.frame(r.inset(0.5), q, th.text, 0.055, 1.0);
             }
         }
         if hover || down {
-            let c = if look == Look::Accent { th.back } else { th.text };
-            self.a.fill(r, q, c, if down { 0.13 } else { 0.06 });
+            let c = if look == Look::Primary { th.panel } else { th.text };
+            self.a.fill(r, q, c, if down { 0.16 } else { 0.07 });
         }
         if on {
-            self.hits.push((r, act));
+            self.hit(r, act);
         }
         match (look, on) {
-            (_, false) => mix(th.dim, th.back, 0.55),
+            (_, false) => mix(th.dim, th.panel, 0.6),
+            (Look::Primary, _) => th.panel,
             (Look::Accent, _) => th.on_accent,
             _ => th.text,
         }
@@ -153,8 +197,8 @@ impl Painter<'_, '_> {
             return self.a.icon(name, x, y, size * 1.12, c);
         }
         let mut b = text(self.a.t, s, size);
-        if b.w > r.w - 6.0 {
-            b = text(self.a.t, s, size * (r.w - 6.0) / b.w);
+        if b.w > r.w - 4.0 {
+            b = text(self.a.t, s, size * (r.w - 4.0) / b.w);
         }
         self.a.math(&b, x - b.w / 2.0, y, c);
     }
@@ -197,25 +241,27 @@ impl Painter<'_, '_> {
             x += 20.0;
         }
         let w = r.x + r.w - x - 18.0;
-        self.a.fit(false, s, 13.0, x, y + 4.7, w, c);
-        let end = x + self.a.t.width(false, s, 13.0).min(w);
+        let size = 13.0 * (w / self.a.t.width(false, s, 13.0)).clamp(0.8, 1.0);
+        self.a.fit(false, s, size, x, y + 4.7, w + 0.5, c);
+        let end = x + self.a.t.width(false, s, size).min(w);
         self.a.icon("down", end + 10.0, y + 1.0, 10.0, c);
     }
     /// Choices side by side, one of them selected.
-    fn segments(&mut self, r: Rect, items: &[(&str, Act)], sel: usize) {
+    pub fn segments(&mut self, r: Rect, items: &[(&str, Act)], sel: usize) {
         let th = self.a.th;
-        self.a.fill(r, 6.0, th.function, 1.0);
-        if !th.dark {
-            self.a.frame(r.inset(0.5), 6.0, th.line, 1.0, 1.0);
-        }
-        let w = r.w / items.len() as f32;
+        self.a.fill(r, 8.0, th.text, 0.05);
+        let w = (r.w - 4.0) / items.len() as f32;
         for (i, (s, act)) in items.iter().enumerate() {
-            let b = rect(r.x + w * i as f32, r.y, w, r.h).inset(2.5);
-            let c = self.button(b, *act, if i == sel { Look::Accent } else { Look::Flat }, true);
-            self.label(s, 13.0, b, c);
+            let b = rect(r.x + 2.0 + w * i as f32, r.y + 2.0, w, r.h - 4.0);
+            if i == sel {
+                self.a.fill(rect(b.x, b.y + 1.0, b.w, b.h), 6.0, [0, 0, 0], if th.dark { 0.25 } else { 0.1 });
+                self.a.fill(b, 6.0, th.raised, 1.0);
+            }
+            let c = self.button(b, *act, Look::Flat, true);
+            self.label(s, 12.5, b, if i == sel { c } else { th.dim });
         }
     }
-    fn thumb(&mut self, r: Rect, i: usize, content: f32) {
+    pub fn thumb(&mut self, r: Rect, i: usize, content: f32) {
         self.scroll[i].max = (content - r.h).max(0.0);
         self.scroll[i].at = self.scroll[i].at.min(self.scroll[i].max);
         let s = self.scroll[i];
@@ -227,15 +273,17 @@ impl Painter<'_, '_> {
         }
     }
     /// Draw inside `r` only, and drop what cannot be seen from the clickable spots.
-    fn inside(&mut self, r: Rect, f: impl FnOnce(&mut Painter)) {
+    pub fn inside(&mut self, r: Rect, f: impl FnOnce(&mut Painter)) {
         let (app, blink, plot) = (self.app, self.blink, self.plot);
         let (scroll, graph, hits) = (self.scroll, &mut *self.graph, &mut self.hits);
+        let nav = self.nav;
+        let seen = self.a.place(r);
         self.a.clipped(r, |a| {
             let th = a.th;
-            let mut p = Painter { a: a.again(th), app, graph, hits: vec![], scroll, plot, blink };
+            let mut p = Painter { a: a.again(th), app, graph, hits: vec![], scroll, nav, plot, blink };
             f(&mut p);
             for (b, act) in p.hits {
-                let b = b.clip(&r);
+                let b = b.clip(&seen);
                 if b.w > 0.0 && b.h > 1.0 {
                     hits.push((b, act));
                 }
@@ -243,34 +291,59 @@ impl Painter<'_, '_> {
         });
     }
 
-    fn header(&mut self, r: Rect, wide: bool) {
+    /// A small button in the title bar, coloured while what it opens is open.
+    fn tool(&mut self, x: f32, icon: &str, act: Act, on: bool) {
+        let th = self.a.th;
+        let b = rect(x, 4.0, 28.0, 28.0);
+        self.button(b, act, Look::Flat, true);
+        self.a.icon(icon, b.mid().0, b.mid().1, 16.0, if on { th.accent } else { th.dim });
+    }
+    fn titlebar(&mut self, w: f32, docked: bool) {
         let app = self.app;
-        let c = self.button(rect(5.0, 5.0, 38.0, 34.0), Act::Drawer, Look::Flat, true);
-        self.a.icon("menu", 24.0, 22.0, 17.0, c);
+        let th = self.a.th;
+        self.hit(rect(0.0, 0.0, w, HEAD), Act::Caption);
+        let mut x = w;
+        let max = if app.maximized { "restore" } else { "max" };
+        for (icon, act) in [("close", Act::Close), (max, Act::Max), ("min", Act::Min)] {
+            x -= 38.0;
+            let b = rect(x, 0.0, 38.0, HEAD - 2.0);
+            self.hit(b, act);
+            let mut c = th.dim;
+            if app.hover == act {
+                let red = act == Act::Close;
+                self.a.fill(b, 0.0, if red { [196, 43, 28] } else { th.text }, if red { 1.0 } else { 0.08 });
+                c = if red { [255; 3] } else { th.text };
+            }
+            self.a.icon(icon, b.mid().0, b.mid().1, 14.0, c);
+        }
+        let roomy = w >= 600.0;
+        x -= 34.0;
+        let settings = app.page == Page::Settings;
+        self.tool(x, "settings", if settings { Act::Back } else { Act::Go(Page::Settings) }, settings);
+        if app.page.has_side() && !docked {
+            x -= 30.0;
+            self.tool(x, "history", Act::Side(false), app.side);
+        }
+        if roomy {
+            x -= 30.0;
+            self.tool(x, "pin", Act::Set(Opt::Pin, !app.pinned as u8), app.pinned);
+        }
+        self.tool(8.0, "menu", Act::Drawer, app.drawer);
         if matches!(app.update, Update::Ready(_)) {
-            self.a.dot(35.0, 13.0, 3.5, self.a.th.accent);
+            self.a.dot(32.0, 9.0, 3.2, th.accent);
         }
-        let title = app.page.title();
-        self.a.text(true, title, 18.0, 52.0, 28.5, c);
-        let mut x = r.w - 43.0;
-        if app.page.has_side() && !wide {
-            let c = self.button(rect(x, 5.0, 38.0, 34.0), Act::Side(false), Look::Flat, true);
-            self.a.icon("history", x + 19.0, 22.0, 18.0, c);
-            x -= 40.0;
+        let mut at = 44.0;
+        if roomy {
+            self.a.fill(rect(46.0, 10.0, 1.0, 16.0), 0.0, th.text, 0.12);
+            at = 58.0;
         }
-        // One click between simple and scientific.
-        let other = match app.page {
-            Page::Standard => Page::Scientific,
-            Page::Scientific => Page::Standard,
-            _ => return,
-        };
-        let name = other.title();
-        let w = self.a.t.width(false, name, 12.5) + 38.0;
-        let b = rect(x + 38.0 - w, 8.0, w, 28.0);
-        let c = self.button(b, Act::Go(other), Look::Function, true);
-        let icon = if other == Page::Standard { "standard" } else { "scientific" };
-        self.a.icon(icon, b.x + 15.0, 22.0, 14.0, c);
-        self.a.text(false, name, 12.5, b.x + 27.0, 26.4, c);
+        self.a.logo(rect(at, 10.0, 16.0, 16.0), th.dim, th.dim);
+        at += 23.0;
+        if roomy {
+            at = self.a.text(false, "voidcalc", 13.0, at, 22.6, th.faint) + 7.0;
+            at = self.a.text(false, "/", 13.0, at, 22.6, th.faint) + 7.0;
+        }
+        self.a.fit(true, t(app.page.title()), 13.0, at, 22.6, x - at - 6.0, th.text);
     }
 
     // -------------------------------------------------------- calculator pages
@@ -291,7 +364,7 @@ impl Painter<'_, '_> {
         ]);
         let w = r.w / 6.0;
         let th = self.a.th;
-        let c = if some { th.text } else { mix(th.dim, th.back, 0.55) };
+        let c = if some { th.text } else { mix(th.dim, th.panel, 0.6) };
         self.a.icon("down", r.x + w * 5.5 + 13.0, r.y + r.h / 2.0 + 1.0, 9.0, c);
     }
 
@@ -325,7 +398,7 @@ impl Painter<'_, '_> {
             Cap("^{+}/_{−}", Act::Negate, Number),
             Cap("0", num(0), Number),
             Cap(self.mark(), Act::T(T::Dot), Number),
-            Cap("=", Act::Key(Key::Eq), Accent),
+            Cap("=", Act::Key(Key::Eq), Primary),
         ];
         self.sign_label(&caps, 4, rect(r.x, y, r.w, r.y + r.h - y), |_| true);
     }
@@ -350,7 +423,7 @@ impl Painter<'_, '_> {
         use Look::*;
         let app = self.app;
         let calc = &app.calc;
-        let extra: Vec<(&str, Act, bool)> = match app.page {
+        let extra: Vec<(&'static str, Act, bool)> = match app.page {
             Page::Complex => vec![
                 ("i", Act::T(T::I), true),
                 ("r∠θ", Act::T(T::Angle), true),
@@ -437,6 +510,7 @@ impl Painter<'_, '_> {
         y += line + 1.0;
         self.a.fill(rect(r.x + 4.0, y - 1.0, r.w - 8.0, 1.0), 0.0, th.line, 1.0);
         if !extra.is_empty() {
+            let extra: Vec<_> = extra.iter().map(|(s, a, on)| (t(s), *a, *on)).collect();
             self.chips(rect(r.x, y, r.w, line), &extra);
             y += line;
         }
@@ -480,7 +554,7 @@ impl Painter<'_, '_> {
             Cap("", Act::Negate, Number),
             Cap("0", num(0), Number),
             Cap(self.mark(), Act::T(T::Dot), Number),
-            Cap("=", Act::Key(Key::Eq), Accent),
+            Cap("=", Act::Key(Key::Eq), Primary),
         ];
         let pad = rect(r.x, y, r.w, r.y + r.h - y);
         self.sign_label(&caps, 5, pad, |_| true);
@@ -495,21 +569,21 @@ impl Painter<'_, '_> {
     }
     fn dropdowns(&mut self, r: Rect) {
         let w = r.w / 3.0;
-        self.dropdown(rect(r.x, r.y, w * 1.12, r.h), "Trigonometry", "trig", Popup::Trig);
-        self.dropdown(rect(r.x + w * 1.12, r.y, w * 0.94, r.h), "Function", "graph", Popup::Function);
-        self.dropdown(rect(r.x + w * 2.06, r.y, w * 0.94, r.h), "Variables", "", Popup::Variables);
+        self.dropdown(rect(r.x, r.y, w * 1.12, r.h), t("Trigonometry"), "trig", Popup::Trig);
+        self.dropdown(rect(r.x + w * 1.12, r.y, w * 0.94, r.h), t("Function"), "graph", Popup::Function);
+        self.dropdown(rect(r.x + w * 2.06, r.y, w * 0.94, r.h), t("Variables"), "", Popup::Variables);
     }
 
     /// The open dropdown, over the top of the keys.
     fn popups(&mut self, pad: Rect) {
         let Some(p) = self.app.popup else { return };
         let graph = self.app.page == Page::Graphing;
-        let dms: (&str, Act) = if matches!(self.app.calc.screen, Screen::Result(_)) {
+        let dms: (&'static str, Act) = if matches!(self.app.calc.screen, Screen::Result(_)) {
             ("°′″", Act::Key(Key::Dms))
         } else {
             ("°′″", Act::T(T::Dms))
         };
-        let items: Vec<(&str, Act)> = match p {
+        let items: Vec<(&'static str, Act)> = match p {
             Popup::Trig => vec![
                 ("sin", f(F::Sin)),
                 ("cos", f(F::Cos)),
@@ -559,8 +633,8 @@ impl Painter<'_, '_> {
                 v.push(("Convert", Act::Open(Popup::Conversions)));
                 v
             }
-            Popup::Variables => return self.variables(pad),
-            Popup::Constants | Popup::Conversions => return self.lists(p, pad),
+            Popup::Variables => return self.mirrored(pad, |p| p.variables(pad)),
+            Popup::Constants | Popup::Conversions => return self.mirrored(pad, |q| q.lists(p, pad)),
             _ => return,
         };
         let cols = 3;
@@ -571,7 +645,7 @@ impl Painter<'_, '_> {
         for (i, (s, act)) in items.iter().enumerate() {
             let k = rect(b.x + 4.0 + w * (i % cols) as f32, b.y + 4.0 + h * (i / cols) as f32, w, h);
             let c = self.button(k.inset(1.0), *act, Look::Flat, true);
-            self.label(s, 15.0, k, c);
+            self.label(t(s), 15.0, k, c);
         }
     }
     fn panel(&mut self, r: Rect) {
@@ -580,9 +654,9 @@ impl Painter<'_, '_> {
             let d = i as f32 * 2.0;
             self.a.fill(rect(r.x - d / 2.0, r.y, r.w + d, r.h + d), 9.0, [0, 0, 0], 0.05);
         }
-        self.a.fill(r, 8.0, th.panel, 1.0);
-        self.a.frame(r.inset(0.5), 8.0, th.line, 1.0, 1.0);
-        self.hits.push((r, Act::None));
+        self.a.fill(r, 10.0, mix(th.panel, th.text, 0.025), 1.0);
+        self.a.frame(r.inset(0.5), 10.0, th.text, 0.14, 1.0);
+        self.hit(r, Act::None);
     }
     fn variables(&mut self, pad: Rect) {
         let calc = &self.app.calc;
@@ -592,7 +666,7 @@ impl Painter<'_, '_> {
         let b = rect(pad.x, pad.y, pad.w, h * names.len() as f32 + 30.0);
         self.panel(b);
         let th = self.a.th;
-        self.a.text(false, "Click a name to use it", 11.5, b.x + 14.0, b.y + 18.0, th.dim);
+        self.a.text(false, t("Click a name to use it"), 11.5, b.x + 14.0, b.y + 18.0, th.dim);
         for (i, n) in names.iter().enumerate() {
             let l = rect(b.x + 4.0, b.y + 24.0 + h * i as f32, b.w - 8.0, h);
             let end = if graph { 0.0 } else { 74.0 };
@@ -609,7 +683,7 @@ impl Painter<'_, '_> {
             if !graph {
                 let s = rect(l.x + l.w - 72.0, l.y + 3.0, 68.0, l.h - 6.0);
                 let c = self.button(s, Act::Store(*n), Look::Function, true);
-                self.a.center(false, "Store", 12.5, s, c);
+                self.a.center(false, t("Store"), 12.5, s, c);
             }
         }
     }
@@ -632,7 +706,7 @@ impl Painter<'_, '_> {
                     let c = p2.button(l, Act::T(T::Const(code)), Look::Flat, true);
                     let b = text(p2.a.t, constant.0, 15.0);
                     p2.a.math(&b, l.x + 10.0, y, c);
-                    p2.a.fit(false, constant.1, 13.0, l.x + 60.0, y + 4.7, l.w - 66.0, dim);
+                    p2.a.fit(false, t(constant.1), 13.0, l.x + 60.0, y + 4.7, l.w - 66.0, dim);
                 } else {
                     let c = p2.button(l, Act::T(T::Conv(code)), Look::Flat, true);
                     let s = conversion_label(code).replace('▶', "  →  ");
@@ -661,7 +735,7 @@ impl Painter<'_, '_> {
                 self.a.fill(rect(l.x + 2.0, l.y + 5.0, 3.0, l.h - 10.0), 1.5, th.accent, 1.0);
             }
             let mid = l.y + h / 2.0 + 4.7;
-            self.a.text(on, name, 13.0, l.x + 14.0, mid, if on { th.accent } else { c });
+            self.a.text(on, name, 13.0, l.x + 14.0, mid, if on { c } else { th.dim });
             let s = view::group_int(&format_int(v, radix).unwrap_or_default(), radix);
             let mut z = 13.0;
             while self.a.t.width(false, &s, z) > l.w - 70.0 && z > 7.0 {
@@ -712,7 +786,7 @@ impl Painter<'_, '_> {
             Cap("", Act::Negate, Number),
             Cap("0", num(0), Number),
             Cap("Ans", Act::T(T::Ans), Function),
-            Cap("=", Act::Key(Key::Eq), Accent),
+            Cap("=", Act::Key(Key::Eq), Primary),
         ];
         let radix = calc.radix;
         self.sign_label(&caps, 5, rect(r.x, y, r.w, r.y + r.h - y), |a| match a {
@@ -729,7 +803,7 @@ impl Painter<'_, '_> {
         let pad_h = (r.h * 0.34).clamp(165.0, 280.0);
         let plot = rect(r.x, r.y, r.w, r.h - pad_h - line * (FUNCTIONS as f32 + 1.0) - 10.0);
         self.plot = plot;
-        self.hits.push((plot, Act::Plot));
+        self.hit(plot, Act::Plot);
         self.graph.draw(&mut self.a, plot, &app.calc.env);
         for (i, (s, z)) in [("+", 1), ("−", -1), ("#refresh", 0)].iter().enumerate() {
             let b = rect(plot.x + plot.w - 36.0, plot.y + 8.0 + 32.0 * i as f32, 28.0, 28.0);
@@ -754,7 +828,7 @@ impl Painter<'_, '_> {
                 let b = rect(b.x, b.y, w.min(b.w), b.h);
                 display::edit(&mut self.a, &app.calc.ed, "", b, 16.0, comma, self.blink);
             } else if nodes.is_empty() {
-                self.a.text(false, "add a function of x", 13.0, b.x, b.y + b.h / 2.0 + 4.7, th.dim);
+                self.a.text(false, t("add a function of x"), 13.0, b.x, b.y + b.h / 2.0 + 4.7, th.dim);
             } else {
                 let mut z = 16.0;
                 let mut t = row(self.a.t, nodes, st, None);
@@ -798,7 +872,7 @@ impl Painter<'_, '_> {
             Cap("0", num(0), Number),
             Cap(self.mark(), Act::T(T::Dot), Number),
             Cap("+", Act::T(T::Add), Function),
-            Cap("Next", Act::Key(Key::Eq), Accent),
+            Cap(t("Next"), Act::Key(Key::Eq), Primary),
         ];
         let pad = rect(r.x, y, r.w, r.y + r.h - y);
         self.keys(pad, 6, &caps, |_| true);
@@ -814,21 +888,23 @@ impl Painter<'_, '_> {
     fn side(&mut self, r: Rect, docked: bool) {
         let app = self.app;
         let th = self.a.th;
-        if docked {
-            self.a.fill(rect(r.x - 4.0, r.y, 1.0, r.h), 0.0, th.line, 1.0);
-        } else {
-            self.a.fill(rect(r.x, r.y, r.w, r.h + 12.0), 10.0, th.panel, 1.0);
+        if !docked {
+            self.a.fill(r, 10.0, mix(th.panel, th.text, 0.02), 1.0);
+            self.a.frame(r.inset(0.5), 10.0, th.line, 1.0, 1.0);
         }
-        self.hits.push((r, Act::None));
-        for (i, s) in ["History", "Memory"].iter().enumerate() {
-            let b = rect(r.x + 10.0 + 84.0 * i as f32, r.y + 6.0, 80.0, 32.0);
+        self.hit(r, Act::None);
+        let mut tabs = r.x + 8.0;
+        for (i, s) in [t("History"), t("Memory")].into_iter().enumerate() {
+            let w = (self.a.t.width(true, s, 13.0) + 24.0).max(72.0);
+            let b = rect(tabs, r.y + 6.0, w, 32.0);
+            tabs += w + 2.0;
             let on = app.side_memory == (i == 1);
             // The shown tab does nothing; clicking it must not close the panel.
             let act = if on { Act::None } else { Act::Side(i == 1) };
             let c = self.button(b, act, Look::Flat, true);
-            self.a.center(on, s, 14.0, b, if on { c } else { th.dim });
+            self.a.center(on, s, 13.0, b, if on { c } else { th.dim });
             if on {
-                self.a.fill(rect(b.x + 22.0, b.y + 28.0, 36.0, 3.0), 1.5, th.accent, 1.0);
+                self.a.fill(rect(b.mid().0 - 14.0, b.y + 28.0, 28.0, 2.5), 1.5, th.accent, 1.0);
             }
         }
         let full = if app.side_memory { !app.memory.is_empty() } else { !app.calc.history.is_empty() };
@@ -841,7 +917,7 @@ impl Painter<'_, '_> {
         let list = rect(r.x + 6.0, r.y + 44.0, r.w - 12.0, r.h - 50.0);
         if !full {
             let s = if app.side_memory { "Nothing saved in memory" } else { "No history yet" };
-            self.a.text(false, s, 13.5, list.x + 10.0, list.y + 22.0, th.dim);
+            self.a.text(false, t(s), 13.5, list.x + 10.0, list.y + 22.0, th.dim);
             return;
         }
         let setup = &app.calc.setup;
@@ -905,13 +981,9 @@ impl Painter<'_, '_> {
     fn drawer(&mut self, r: Rect) {
         let th = self.a.th;
         let app = self.app;
-        self.a.fill(r, 0.0, th.panel, 1.0);
-        self.a.fill(rect(r.x + r.w - 1.0, r.y, 1.0, r.h), 0.0, th.line, 1.0);
-        self.hits.push((r, Act::None));
-        let b = rect(5.0, 5.0, 38.0, 34.0);
-        let c = self.button(b, Act::Drawer, Look::Flat, true);
-        self.a.fill(b, 5.0, c, 0.07);
-        self.a.icon("menu", 24.0, 22.0, 17.0, c);
+        self.a.fill(r, 10.0, th.panel, 1.0);
+        self.a.frame(r.inset(0.5), 10.0, th.line, 1.0, 1.0);
+        self.hit(r, Act::None);
 
         enum Line {
             Head(&'static str),
@@ -925,8 +997,8 @@ impl Painter<'_, '_> {
         lines.push(Line::Head("Converter"));
         lines.extend(CATEGORIES.iter().enumerate().map(|(i, c)| Line::Item(Page::Convert(i), c.name, c.icon)));
 
-        let h = 36.0;
-        let list = rect(r.x + 4.0, 46.0, r.w - 8.0, r.h - 46.0 - 50.0);
+        let h = 32.0;
+        let list = rect(r.x + 6.0, r.y + 6.0, r.w - 9.0, r.h - 12.0 - 40.0);
         self.thumb(list, 0, h * lines.len() as f32);
         let at = self.scroll[0].at;
         self.inside(list, |p| {
@@ -934,31 +1006,33 @@ impl Painter<'_, '_> {
                 let b = rect(list.x, list.y + h * i as f32 - at, list.w - 5.0, h);
                 match l {
                     Line::Head(s) => {
-                        p.a.text(true, s, 13.5, b.x + 12.0, b.y + 23.0, th.text);
+                        p.a.text(false, t(s), 12.0, b.x + 10.0, b.y + 21.0, th.faint);
                     }
                     Line::Item(page, s, icon) => p.entry(b, *page, s, icon, app.page == *page),
                 }
             }
         });
-        let y = r.y + r.h - 46.0;
-        self.a.fill(rect(r.x, y - 3.0, r.w, 1.0), 0.0, th.line, 1.0);
-        let b = rect(r.x + 4.0, y + 1.0, r.w - 13.0, h + 2.0);
+        let y = r.y + r.h - 40.0;
+        self.a.fill(rect(r.x, y, r.w, 1.0), 0.0, th.line, 1.0);
+        let b = rect(r.x + 6.0, y + 4.0, r.w - 12.0, h);
         self.entry(b, Page::Settings, "Settings", "settings", app.page == Page::Settings);
         if matches!(app.update, Update::Ready(_)) {
-            self.a.right(true, "Update", 12.0, b.x + b.w - 12.0, b.mid().1 + 4.4, th.accent);
+            let w = self.a.t.width(true, t("Update"), 11.0) + 14.0;
+            let q = rect(b.x + b.w - w - 6.0, b.mid().1 - 9.0, w, 18.0);
+            self.a.fill(q, 5.0, th.accent, 1.0);
+            self.a.center(true, t("Update"), 11.0, q, th.on_accent);
         }
     }
-    fn entry(&mut self, r: Rect, p: Page, s: &str, icon: &str, on: bool) {
+    fn entry(&mut self, r: Rect, p: Page, s: &'static str, icon: &str, on: bool) {
         let th = self.a.th;
         let b = rect(r.x, r.y + 1.0, r.w, r.h - 2.0);
         let c = self.button(b, Act::Go(p), Look::Flat, true);
         if on {
-            self.a.fill(b, 5.0, th.text, 0.08);
-            self.a.fill(rect(b.x + 1.0, b.y + 9.0, 3.0, b.h - 18.0), 1.5, th.accent, 1.0);
+            self.a.fill(b, 6.0, th.text, 0.09);
         }
         let y = b.y + b.h / 2.0;
-        self.a.icon(icon, b.x + 23.0, y, 17.0, c);
-        self.a.fit(false, s, 14.0, b.x + 46.0, y + 5.0, b.w - 52.0, c);
+        self.a.icon(icon, b.x + 18.0, y, 15.0, if on { c } else { th.dim });
+        self.a.fit(false, t(s), 13.0, b.x + 38.0, y + 4.6, b.w - 44.0, c);
     }
 
     // ----------------------------------------------------------- converter
@@ -1001,7 +1075,7 @@ impl Painter<'_, '_> {
             let name = if money {
                 currency_name(&app.conv.money[i])
             } else {
-                CATEGORIES[c].units[app.conv.units[c][i]].name.to_string()
+                t(CATEGORIES[c].units[app.conv.units[c][i]].name).to_string()
             };
             if ready {
                 self.dropdown(rect(b.x, b.y + b.h - 34.0, b.w - 44.0, 30.0), &name, "", Popup::Unit(i));
@@ -1012,18 +1086,19 @@ impl Painter<'_, '_> {
         self.a.icon("swap", b.mid().0, b.mid().1, 17.0, ink);
         if money {
             let y = r.y + top - foot;
+            let day = Date::from_number(app.rates.time as i64 / 86_400).short();
             let s = match app.fetch {
-                Fetch::Busy => "Getting today's rates…".to_string(),
-                Fetch::Failed if ready => format!("Could not update. Rates from {}", app.rates.date),
-                Fetch::Failed => "Could not get the rates. Check the connection.".into(),
-                Fetch::Idle if ready => format!("Rates from {}", app.rates.date),
-                Fetch::Idle => "Rates are downloaded once a day".into(),
+                Fetch::Busy => t("Getting today's rates…").to_string(),
+                Fetch::Failed if ready => tf("Could not update. Rates from {d}", &[("d", &day)]),
+                Fetch::Failed => t("Could not get the rates. Check the connection.").into(),
+                Fetch::Idle if ready => tf("Rates from {d}", &[("d", &day)]),
+                Fetch::Idle => t("Rates are downloaded once a day").into(),
             };
             self.a.fit(false, &s, 12.0, r.x + 10.0, y + 15.0, r.w - 100.0, th.dim);
             self.a.text(false, "Rates By Exchange Rate API", 11.0, r.x + 10.0, y + 31.0, th.dim);
             let b = rect(r.x + r.w - 84.0, y + 3.0, 80.0, 28.0);
             let c = self.button(b, Act::Refresh, Function, app.fetch != Fetch::Busy);
-            self.a.center(false, "Update", 12.5, b, c);
+            self.a.center(false, t("Update"), 12.5, b, c);
         }
         let y = r.y + top;
         let caps = [
@@ -1050,11 +1125,11 @@ impl Painter<'_, '_> {
             _ => true,
         });
         if let Some(Popup::Unit(i)) = app.popup {
-            self.units(c, i, rect(r.x, r.y, r.w, r.h));
+            self.mirrored(r, |p| p.units(c, i, r));
         }
     }
     fn units(&mut self, c: usize, side: usize, r: Rect) {
-        self.a.fill(r, 0.0, self.a.th.back, 0.6);
+        self.a.fill(r, 0.0, self.a.th.panel, 0.6);
         self.panel(r);
         let app = self.app;
         let money = CATEGORIES[c].units.is_empty();
@@ -1062,7 +1137,7 @@ impl Painter<'_, '_> {
         let names: Vec<String> = if money {
             codes.iter().map(|c| currency_name(c)).collect()
         } else {
-            CATEGORIES[c].units.iter().map(|u| u.name.to_string()).collect()
+            CATEGORIES[c].units.iter().map(|u| t(u.name).to_string()).collect()
         };
         let sel = if money {
             codes.iter().position(|x| *x == app.conv.money[side])
@@ -1099,13 +1174,13 @@ impl Painter<'_, '_> {
         let r = rect(r.x + 6.0, r.y, r.w - 12.0, r.h);
         self.segments(
             rect(r.x, r.y + 4.0, r.w, 34.0),
-            &[("Difference", Act::DateMode(false)), ("Add or subtract", Act::DateMode(true))],
+            &[(t("Difference"), Act::DateMode(false)), (t("Add or subtract"), Act::DateMode(true))],
             d.add as usize,
         );
         let mut y = r.y + 58.0;
         let n = if d.add { 1 } else { 2 };
         for (i, name) in ["From", "To"].iter().enumerate().take(n) {
-            self.a.text(false, name, 13.0, r.x + 2.0, y + 12.0, th.dim);
+            self.a.text(false, t(name), 13.0, r.x + 2.0, y + 12.0, th.dim);
             let b = rect(r.x, y + 19.0, r.w, 38.0);
             let c = self.button(b, Act::Open(Popup::Calendar(i)), Look::Number, true);
             self.a.icon("date", b.x + 20.0, b.mid().1, 17.0, c);
@@ -1115,14 +1190,14 @@ impl Painter<'_, '_> {
         if d.add {
             self.segments(
                 rect(r.x, y, r.w, 34.0),
-                &[("Add", Act::Subtract(false)), ("Subtract", Act::Subtract(true))],
+                &[(t("Add"), Act::Subtract(false)), (t("Subtract"), Act::Subtract(true))],
                 d.subtract as usize,
             );
             y += 46.0;
             let w = (r.w + 8.0) / 3.0;
             for (i, name) in ["Years", "Months", "Days"].iter().enumerate() {
                 let x = r.x + w * i as f32;
-                self.a.text(false, name, 13.0, x + 2.0, y + 12.0, th.dim);
+                self.a.text(false, t(name), 13.0, x + 2.0, y + 12.0, th.dim);
                 let b = rect(x, y + 19.0, w - 8.0, 38.0);
                 let c = self.button(b, Act::Field(i), Look::Number, true);
                 if d.field == i {
@@ -1139,7 +1214,7 @@ impl Painter<'_, '_> {
         }
         let out = app.date_result();
         let head = if d.add { "Date" } else { "Difference" };
-        self.a.text(false, head, 13.0, r.x + 2.0, y + 12.0, th.dim);
+        self.a.text(false, t(head), 13.0, r.x + 2.0, y + 12.0, th.dim);
         let mut z = 23.0;
         while self.a.t.width(true, &out[0], z) > r.w - 4.0 && z > 10.0 {
             z -= 0.5;
@@ -1167,14 +1242,14 @@ impl Painter<'_, '_> {
             let c = self.button(b, Act::Months(n), Look::Flat, true);
             self.label(s, 15.0, b, c);
         }
-        let title = format!("{} {}", MONTHS[view.m as usize - 1], view.y);
+        let title = tf("#title", &[("m", lang::month(MONTHS[view.m as usize - 1], false)), ("y", &view.y.to_string())]);
         self.a.center(true, &title, 14.5, rect(r.x, r.y + 6.0, r.w, 30.0), th.text);
         let w = (r.w - 12.0) / 7.0;
         let h = (r.h - 66.0) / 6.0;
         let first = Date::new(view.y, view.m, 1);
         let lead = first.weekday();
         for (i, s) in ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].iter().enumerate() {
-            self.a.center(false, s, 12.0, rect(r.x + 6.0 + w * i as f32, r.y + 38.0, w, 20.0), th.dim);
+            self.a.center(false, t(s), 12.0, rect(r.x + 6.0 + w * i as f32, r.y + 38.0, w, 20.0), th.dim);
         }
         let today = Date::today();
         for d in 1..=month_len(view.y, view.m) {
@@ -1189,103 +1264,4 @@ impl Painter<'_, '_> {
             self.a.center(false, &d.to_string(), 14.0, b, c);
         }
     }
-
-    // ------------------------------------------------------------ settings
-
-    fn settings(&mut self, r: Rect) {
-        let app = self.app;
-        let s = app.calc.setup;
-        let digits = app.sci.unwrap_or(s.digits);
-        let th = self.a.th;
-        let set = Act::Set;
-        type Line<'a> = (&'a str, Vec<(&'a str, Act)>, usize);
-        let mut lines: Vec<Line> = vec![
-            ("Appearance", vec![("System", set(Opt::Look, 0)), ("Dark", set(Opt::Look, 1)), ("Light", set(Opt::Look, 2))], app.look as usize),
-            ("Accent color", vec![], 0),
-            ("Always on top", vec![("Off", set(Opt::Pin, 0)), ("On", set(Opt::Pin, 1))], app.pinned as usize),
-            ("Angle unit", vec![("Degrees", set(Opt::Angle, 0)), ("Radians", set(Opt::Angle, 1)), ("Gradians", set(Opt::Angle, 2))], s.angle as usize),
-        ];
-        let (format, places) = match digits {
-            Digits::Norm1 => (0, None),
-            Digits::Norm2 => (1, None),
-            Digits::Fix(n) => (2, Some(n)),
-            Digits::Sci(n) => (3, Some(n)),
-        };
-        lines.push((
-            "Number format",
-            vec![("Norm 1", set(Opt::Format, 0)), ("Norm 2", set(Opt::Format, 1)), ("Fixed", set(Opt::Format, 2)), ("Scientific", set(Opt::Format, 3))],
-            format,
-        ));
-        if let Some(n) = places {
-            let names = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
-            let title = if format == 2 { "Decimal places" } else { "Significant digits (0 is 10)" };
-            let v = (0..10).map(|i| (names[i], set(Opt::Places, i as u8))).collect();
-            lines.push((title, v, n as usize));
-        }
-        lines.extend([
-            ("Decimal mark", vec![("1.5", set(Opt::Mark, 0)), ("1,5", set(Opt::Mark, 1))], s.comma as usize),
-            ("Entry", vec![("Textbook", set(Opt::Textbook, 0)), ("One line", set(Opt::Textbook, 1))], !s.math as usize),
-            ("Fractions", vec![("7/3", set(Opt::Mixed, 0)), ("2 1/3", set(Opt::Mixed, 1))], s.mixed as usize),
-            ("Complex results", vec![("a+bi", set(Opt::Polar, 0)), ("r∠θ", set(Opt::Polar, 1))], s.polar as usize),
-            ("Frequency column in statistics", vec![("Off", set(Opt::Freq, 0)), ("On", set(Opt::Freq, 1))], s.freq as usize),
-        ]);
-        lines.push((
-            "Check for updates daily",
-            vec![("Off", set(Opt::Updates, 0)), ("On", set(Opt::Updates, 1))],
-            app.auto_update as usize,
-        ));
-        let (state, button, act) = match &app.update {
-            Update::Unknown => ("Updates come from GitHub".to_string(), "Check now", Act::CheckUpdate),
-            Update::Checking => ("Checking…".into(), "Check now", Act::CheckUpdate),
-            Update::Current => ("This is the latest version".into(), "Check now", Act::CheckUpdate),
-            Update::Failed => ("Could not check. Try again later.".into(), "Check now", Act::CheckUpdate),
-            Update::Ready(v) => (format!("Version {v} is available"), "Download", Act::GetUpdate),
-        };
-        let h = 70.0;
-        self.thumb(r, 3, h * lines.len() as f32 + 206.0);
-        let at = self.scroll[3].at;
-        self.inside(r, |p| {
-            let w = (r.w - 22.0).min(460.0);
-            let x = r.x + 8.0;
-            let mut y = r.y + 2.0 - at;
-            let ready = act == Act::GetUpdate;
-            p.a.text(true, &format!("voidcalc {VERSION}"), 14.0, x, y + 18.0, th.text);
-            p.a.fit(false, &state, 12.5, x, y + 37.0, w - 110.0, if ready { th.accent } else { th.dim });
-            let b = rect(x + w - 100.0, y + 7.0, 100.0, 32.0);
-            let look = if ready { Look::Accent } else { Look::Function };
-            let c = p.button(b, act, look, app.update != Update::Checking);
-            p.a.center(false, button, 13.0, b, c);
-            y += 56.0;
-            for (name, items, sel) in &lines {
-                p.a.text(false, name, 13.5, x, y + 15.0, th.text);
-                let b = rect(x, y + 23.0, w, 33.0);
-                if items.is_empty() {
-                    for (i, a) in ACCENTS.iter().enumerate() {
-                        let q = rect(x + 42.0 * i as f32, b.y, 33.0, 33.0);
-                        p.button(q, Act::Set(Opt::Accent, i as u8), Look::Flat, true);
-                        let (cx, cy) = q.mid();
-                        p.a.dot(cx, cy, 12.0, if th.dark { a.1 } else { a.2 });
-                        if app.accent == i {
-                            p.a.icon("check", cx, cy, 14.0, th.on_accent);
-                        }
-                    }
-                } else {
-                    p.segments(b, items, *sel);
-                }
-                y += h;
-            }
-            let b = rect(x, y + 6.0, w, 35.0);
-            let c = p.button(b, Act::Set(Opt::Clear, 0), if app.sure { Look::Accent } else { Look::Function }, true);
-            let s = if app.sure { "Click again to clear everything" } else { "Clear history, memory and settings" };
-            p.a.center(false, s, 13.5, b, c);
-            p.a.text(true, &format!("voidcalc {VERSION}"), 13.5, x, y + 70.0, th.text);
-            p.a.text(false, "Free and open source (MIT), by y0u553fcsx", 12.0, x, y + 89.0, th.dim);
-            p.a.text(false, "github.com/y0u553fcsx/Voidcalc", 12.0, x, y + 106.0, th.dim);
-        });
-    }
-}
-
-fn mix(a: Rgb, b: Rgb, k: f32) -> Rgb {
-    let m = |i: usize| (a[i] as f32 * (1.0 - k) + b[i] as f32 * k) as u8;
-    [m(0), m(1), m(2)]
 }

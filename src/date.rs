@@ -1,5 +1,7 @@
 //! Calendar arithmetic for the date calculator (proleptic Gregorian).
 
+use crate::lang::{count, month, t, tf};
+
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub struct Date {
     pub y: i32,
@@ -71,7 +73,16 @@ impl Date {
         Date::from_number((self.add_months(y * 12 + m).number() + d).clamp(lo, hi))
     }
     pub fn long(self) -> String {
-        format!("{}, {} {} {}", DAYS[self.weekday()], self.d, MONTHS[self.m as usize - 1], self.y)
+        self.write("#long")
+    }
+    /// Without the day of the week.
+    pub fn short(self) -> String {
+        self.write("#short")
+    }
+    fn write(self, pattern: &'static str) -> String {
+        let m = month(MONTHS[self.m as usize - 1], true);
+        let (d, y) = (self.d.to_string(), self.y.to_string());
+        tf(pattern, &[("w", t(DAYS[self.weekday()])), ("d", &d), ("m", m), ("y", &y)])
     }
 }
 
@@ -87,17 +98,13 @@ pub fn difference(a: Date, b: Date) -> [i64; 4] {
 }
 
 pub fn difference_text(a: Date, b: Date) -> String {
-    let units = ["year", "month", "week", "day"];
-    let parts: Vec<String> = difference(a, b)
-        .iter()
-        .zip(units)
-        .filter(|(n, _)| **n > 0)
-        .map(|(n, u)| format!("{n} {u}{}", if *n == 1 { "" } else { "s" }))
-        .collect();
+    let units = ["#year", "#month", "#week", "#day"];
+    let parts: Vec<String> =
+        difference(a, b).iter().zip(units).filter(|(n, _)| **n > 0).map(|(n, u)| count(u, *n)).collect();
     if parts.is_empty() {
-        "Same dates".into()
+        t("Same dates").into()
     } else {
-        parts.join(", ")
+        parts.join(t("#list"))
     }
 }
 

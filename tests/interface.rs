@@ -6,6 +6,11 @@ use voidcalc::convert::{self, Rates, CATEGORIES};
 use voidcalc::date::{self, Date};
 use voidcalc::expr::{F, K, T};
 use voidcalc::input;
+use voidcalc::art::{Theme, Type};
+use voidcalc::lang::{self, LANGS};
+use voidcalc::settings;
+use voidcalc::tables::CONSTANTS;
+use voidcalc::themes::THEMES;
 use voidcalc::update::{self, Update, VERSION};
 
 fn typed(s: &str) -> Calc {
@@ -344,6 +349,119 @@ fn currency() {
 }
 
 #[test]
+fn languages_are_complete() {
+    let rows: Vec<Vec<&str>> = lang::table().collect();
+    fn slots(s: &str) -> Vec<&str> {
+        let mut v: Vec<&str> = s.split('{').skip(1).filter_map(|x| x.split('}').next()).collect();
+        v.sort();
+        v
+    }
+    for r in &rows {
+        assert_eq!(r.len(), LANGS.len(), "{r:?}");
+        for s in &r[1..] {
+            assert!(!s.trim().is_empty(), "{r:?}");
+            assert!(r[0].starts_with('#') || slots(s) == slots(r[0]), "{r:?}");
+        }
+    }
+    // Everything named in a table has a translation.
+    let known: std::collections::HashSet<&str> = rows.iter().map(|r| r[0]).collect();
+    let units = CATEGORIES.iter().flat_map(|c| c.units.iter().map(|u| u.name).chain([c.name]));
+    let names = PAGES.iter().map(|p| p.1).chain(units).chain(CONSTANTS.iter().map(|c| c.1));
+    for s in names.chain(settings::TABS.iter().flat_map(|t| [t.0, t.2])) {
+        assert!(known.contains(s), "{s}");
+    }
+    // And every character can be drawn.
+    let t = Type::new();
+    for (i, l) in LANGS.iter().enumerate() {
+        lang::set(i);
+        let all: String = rows.iter().map(|r| r[i]).chain(LANGS.iter().map(|l| l.1)).collect();
+        for c in lang::shape(&(all + &settings::labels())).chars() {
+            assert!(t.has(c), "{}: {c} {:x}", l.0, c as u32);
+        }
+    }
+}
+
+#[test]
+fn every_language_works_on_every_page() {
+    std::thread::scope(|s| {
+        for i in 1..LANGS.len() {
+            s.spawn(move || {
+                for p in all_pages() {
+                    let mut a = on(p);
+                    a.lang = i as u8 + 1;
+                    for (w, h) in [(384, 728), (1000, 700)] {
+                        for tab in 0..settings::TABS.len() {
+                            a.tab = tab;
+                            a.paint(true, w, h, 1.0).unwrap();
+                            for (x, y, _) in a.spots() {
+                                assert!((0.0..=w as f32).contains(&x) && (0.0..=h as f32).contains(&y));
+                            }
+                            if p != Page::Settings {
+                                break;
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    });
+}
+
+#[test]
+fn themes_are_readable() {
+    let luma = |c: [u8; 3]| 0.2126 * c[0] as f32 + 0.7152 * c[1] as f32 + 0.0722 * c[2] as f32;
+    for (i, own) in THEMES.iter().enumerate() {
+        assert_eq!(THEMES.iter().filter(|t| t.id == own.id).count(), 1);
+        for dark in [false, true] {
+            let t = Theme::new(i, dark, 0);
+            for back in [t.panel, t.number, t.function] {
+                assert!((luma(t.text) - luma(back)).abs() > 55.0, "{} {dark}", own.name);
+                assert!((luma(t.dim) - luma(back)).abs() > 35.0, "{} {dark} dim", own.name);
+            }
+        }
+    }
+}
+
+#[test]
+fn settings_page() {
+    // Search, in a window wide enough to show it.
+    let mut a = on(Page::Convert(2));
+    a.ctrl(',');
+    assert_eq!(a.page, Page::Settings);
+    a.typed('x');
+    assert_eq!(a.search, "");
+    a.paint(true, 1000, 700, 1.0).unwrap();
+    keys(&mut a, "decimal");
+    assert_eq!(a.tab, 1);
+    a.nav(Nav::Escape, false);
+    keys(&mut a, "dracula");
+    assert_eq!(a.tab, 0);
+    // Restarting from the settings, or leaving them, returns to the page before.
+    let mut b = App::new();
+    b.load(&a.save());
+    assert_eq!(b.page, Page::Convert(2));
+    a.nav(Nav::Escape, false);
+    a.nav(Nav::Escape, false);
+    assert_eq!(a.page, Page::Convert(2));
+    // Scrolled to the end, then a shorter section and a taller window.
+    a.go(Page::Settings);
+    for (w, h) in [(384, 728), (384, 1400), (1200, 1400)] {
+        for tab in [0, 1, 2, 3] {
+            a.click(Act::Tab(tab));
+            a.paint(true, w, h, 1.0).unwrap();
+            a.scroll_by(-1e6);
+            a.paint(true, w, h, 1.0).unwrap();
+            assert!(a.scroll[3].at <= a.scroll[3].max);
+        }
+    }
+    for (act, e) in [(Act::Min, Effect::Min), (Act::Max, Effect::Max), (Act::Close, Effect::Close)] {
+        a.effects.clear();
+        a.click(act);
+        assert_eq!(a.effects, [e]);
+    }
+}
+
+#[test]
 fn updates() {
     for (a, b, want) in [
         ("0.3.0", "0.2.9", true),
@@ -432,13 +550,14 @@ fn dates() {
 #[test]
 fn settings_survive_a_restart() {
     let mut a = on(Page::Convert(3));
-    for (o, v) in [(Opt::Look, 2), (Opt::Accent, 3), (Opt::Pin, 1), (Opt::Angle, 1), (Opt::Mark, 1), (Opt::Format, 2)] {
+    for (o, v) in [(Opt::Look, 2), (Opt::Accent, 3), (Opt::Theme, 12), (Opt::Lang, 5), (Opt::Pin, 1), (Opt::Angle, 1), (Opt::Mark, 1), (Opt::Format, 2)] {
         a.click(Act::Set(o, v));
     }
     a.click(Act::SciNotation);
     let mut b = App::new();
     b.load(&a.save());
     assert_eq!((b.page, b.look, b.accent, b.pinned), (Page::Convert(3), 2, 3, true));
+    assert_eq!((b.theme, b.lang), (12, 5));
     // The temporary notation toggle is not kept.
     assert_eq!(b.calc.setup, Setup { digits: a.sci.unwrap(), ..a.calc.setup });
     b.click(Act::Set(Opt::Clear, 0));
@@ -461,37 +580,49 @@ fn everything_can_be_clicked() {
         [Popup::Trig, Popup::Function, Popup::Variables, Popup::Constants, Popup::Conversions].map(Act::Open),
     );
     openers.extend([Popup::Unit(0), Popup::Unit(1), Popup::Calendar(0), Popup::Calendar(1)].map(Act::Open));
-    let pages = all_pages();
+    openers.extend((1..settings::TABS.len()).map(Act::Tab));
+    // Every way to open something on every page, shared out over the processors.
+    let jobs: Vec<_> = all_pages().into_iter().flat_map(|p| openers.iter().map(move |o| (p, *o))).collect();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
     std::thread::scope(|s| {
-        for part in pages.chunks(3) {
-            let openers = &openers;
-            s.spawn(move || {
-                for page in part {
-                    let mut a = on(*page);
+        for _ in 0..threads {
+            s.spawn(|| {
+                // Glyphs do not depend on what is clicked, so they are drawn once.
+                let mut glyphs = None;
+                let fresh = |page, glyphs: &mut Option<Type>| {
+                    let mut a = on(page);
                     a.fetched(Some(rates()));
+                    a.t = glyphs.take().or(a.t);
+                    a
+                };
+                while let Some(&(page, o)) = jobs.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                    let mut a = fresh(page, &mut glyphs);
                     a.paint(true, 376, 684, 1.0);
                     let popups: Vec<Act> = a.spots().iter().map(|s| s.2).filter(|x| matches!(x, Act::Open(_))).collect();
-                    for o in openers {
-                        // Only what this page offers, plus lists opened from other lists.
-                        let nested = matches!(o, Act::Open(Popup::Constants | Popup::Conversions))
-                            && popups.contains(&Act::Open(Popup::Function));
-                        if matches!(o, Act::Open(_)) && !popups.contains(o) && !nested {
-                            continue;
-                        }
-                        let mut a = on(*page);
-                        a.fetched(Some(rates()));
-                        a.click(*o);
-                        a.paint(true, 376, 684, 1.0);
-                        for (x, y, act) in a.spots() {
-                            let mut b = on(*page);
-                            b.fetched(Some(rates()));
-                            b.click(*o);
-                            b.click(act);
-                            assert!(b.paint(true, 376, 684, 1.0).is_some());
-                            // What is on top gets the click; covered spots are not reachable.
-                            if *o == Act::None && act != Act::None {
-                                assert_eq!(a.hit(x, y), act, "{page:?}");
-                            }
+                    glyphs = a.t.take();
+                    // Only what this page offers, plus lists opened from other lists.
+                    let nested = matches!(o, Act::Open(Popup::Constants | Popup::Conversions))
+                        && popups.contains(&Act::Open(Popup::Function));
+                    if matches!(o, Act::Open(_)) && !popups.contains(&o) && !nested {
+                        continue;
+                    }
+                    if matches!(o, Act::Tab(_)) && page != Page::Settings {
+                        continue;
+                    }
+                    let mut a = fresh(page, &mut glyphs);
+                    a.click(o);
+                    a.paint(true, 376, 684, 1.0);
+                    glyphs = a.t.take();
+                    for (x, y, act) in a.spots() {
+                        let mut b = fresh(page, &mut glyphs);
+                        b.click(o);
+                        b.click(act);
+                        assert!(b.paint(true, 376, 684, 1.0).is_some());
+                        glyphs = b.t.take();
+                        // What is on top gets the click; covered spots are not reachable.
+                        if o == Act::None && act != Act::None {
+                            assert_eq!(a.hit(x, y), act, "{page:?}");
                         }
                     }
                 }

@@ -349,7 +349,7 @@ const NAMES: [(&str, &str); 44] = [
 
 pub fn currency_name(code: &str) -> String {
     match NAMES.iter().find(|n| n.0 == code) {
-        Some(n) => format!("{} ({code})", n.1),
+        Some(n) => format!("{} ({code})", crate::lang::t(n.1)),
         None => code.to_string(),
     }
 }

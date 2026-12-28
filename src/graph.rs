@@ -90,7 +90,8 @@ impl Graph {
 
     pub fn draw(&mut self, a: &mut Art, r: Rect, env: &Env) {
         let th = a.th;
-        a.fill(r, 8.0, if th.dark { [24, 24, 24] } else { [255, 255, 255] }, 1.0);
+        a.fill(r, 8.0, th.back, 1.0);
+        a.frame(r.inset(0.5), 8.0, th.line, 1.0, 1.0);
         for i in 0..FUNCTIONS {
             self.sample(i, r.w, env);
         }

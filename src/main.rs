@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use voidcalc::app::{Act, App, Effect, Nav};
 use voidcalc::art::app_icon;
 use voidcalc::convert::{Rates, RATES_URL};
+use voidcalc::lang::LANGS;
 use voidcalc::update::{self, LATEST_API, LATEST_PAGE};
 use voidcalc::paint::{MIN, START};
 use winit::application::ApplicationHandler;
@@ -17,7 +18,7 @@ use winit::dpi::{LogicalSize, PhysicalPosition};
 use winit::event::{ElementState, MouseButton, MouseScrollDelta, StartCause, Touch, TouchPhase, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy, OwnedDisplayHandle};
 use winit::keyboard::{Key as K, ModifiersState, NamedKey};
-use winit::window::{CursorIcon, Icon, Theme, Window, WindowId, WindowLevel};
+use winit::window::{CursorIcon, Icon, ResizeDirection, Theme, Window, WindowAttributes, WindowId, WindowLevel};
 
 /// Answers from background downloads.
 enum Reply {
@@ -28,6 +29,8 @@ enum Reply {
 const BLINK: Duration = Duration::from_millis(530);
 /// The cursor stops blinking, and the program sleeps, this long after the last input.
 const REST: Duration = Duration::from_secs(10);
+/// Two clicks on the title bar within this time are a double click.
+const DOUBLE: Duration = Duration::from_millis(400);
 const FLASH: Duration = Duration::from_millis(110);
 
 struct View {
@@ -54,6 +57,11 @@ struct Win {
     /// When a key pressed on the keyboard pops back up.
     release: Option<Instant>,
     clipboard: Option<arboard::Clipboard>,
+    /// The last press on the title bar.
+    caption: Option<Instant>,
+    /// The pointer is over an edge that resizes the window.
+    edge: Option<ResizeDirection>,
+    quit: bool,
 }
 
 fn data_file(name: &str) -> Option<PathBuf> {
@@ -112,6 +120,33 @@ fn open_download() {
     let _ = c.arg(LATEST_PAGE).spawn();
 }
 
+/// The index into `LANGS` of the language the system is shown in.
+#[cfg(windows)]
+fn system_language() -> usize {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetUserDefaultUILanguage() -> u16;
+    }
+    // SAFETY: the function takes nothing and returns a number.
+    let id = unsafe { GetUserDefaultUILanguage() } & 0x3ff;
+    LANGS.iter().position(|l| l.2 == id).unwrap_or(0)
+}
+#[cfg(not(windows))]
+fn system_language() -> usize {
+    let tag = std::env::var("LANG").unwrap_or_default();
+    LANGS.iter().position(|l| tag.starts_with(l.0)).unwrap_or(0)
+}
+
+/// Windows draws no frame around this window; keep its shadow and round corners.
+fn frameless(a: WindowAttributes) -> WindowAttributes {
+    #[cfg(windows)]
+    let a = {
+        use winit::platform::windows::{CornerPreference, WindowAttributesExtWindows};
+        a.with_undecorated_shadow(true).with_corner_preference(CornerPreference::Round)
+    };
+    a.with_decorations(false)
+}
+
 impl Win {
     fn redraw(&self) {
         if let Some(v) = &self.view {
@@ -147,6 +182,9 @@ impl Win {
                     });
                 }
                 Effect::OpenDownload => open_download(),
+                Effect::Min => v.window.set_minimized(true),
+                Effect::Max => v.window.set_maximized(!v.window.is_maximized()),
+                Effect::Close => self.quit = true,
                 Effect::Pin(on) => {
                     v.window.set_window_level(if on { WindowLevel::AlwaysOnTop } else { WindowLevel::Normal });
                 }
@@ -170,6 +208,7 @@ impl Win {
             return;
         };
         let k = v.window.scale_factor() as f32;
+        self.app.maximized = v.window.is_maximized();
         let Some(px) = self.app.paint(self.blink, w.get(), h.get(), k) else { return };
         if v.surface.resize(w, h).is_err() {
             return;
@@ -183,8 +222,40 @@ impl Win {
         // Things may have moved under a resting pointer.
         self.hover();
     }
+    /// The window edge under the pointer.
+    fn border(&self) -> Option<ResizeDirection> {
+        use ResizeDirection::*;
+        let w = &self.view.as_ref()?.window;
+        if !self.inside || self.drag || w.is_maximized() {
+            return None;
+        }
+        let (size, m) = (w.inner_size(), 5.0 * w.scale_factor());
+        let (x, y) = (self.mouse.x, self.mouse.y);
+        let (right, bottom) = (x >= size.width as f64 - m, y >= size.height as f64 - m);
+        Some(match (x < m, right, y < m, bottom) {
+            (true, _, true, _) => NorthWest,
+            (_, true, true, _) => NorthEast,
+            (true, _, _, true) => SouthWest,
+            (_, true, _, true) => SouthEast,
+            (true, ..) => West,
+            (_, true, ..) => East,
+            (_, _, true, _) => North,
+            (_, _, _, true) => South,
+            _ => return None,
+        })
+    }
     fn hover(&mut self) {
-        let hit = match self.inside {
+        let edge = self.border();
+        if edge != self.edge {
+            self.edge = edge;
+            // Set the cursor again below once the edge is left.
+            self.app.hover = Act::None;
+            if let Some(v) = &self.view {
+                v.window.set_cursor(edge.map_or(CursorIcon::Default, CursorIcon::from));
+            }
+            self.redraw();
+        }
+        let hit = match self.inside && edge.is_none() {
             true => self.app.hit(self.mouse.x as f32, self.mouse.y as f32),
             false => Act::None,
         };
@@ -192,7 +263,7 @@ impl Win {
             self.app.hover = hit;
             if let Some(v) = &self.view {
                 v.window.set_cursor(match hit {
-                    Act::None | Act::Away => CursorIcon::Default,
+                    Act::None | Act::Away | Act::Caption | Act::Min | Act::Max | Act::Close => CursorIcon::Default,
                     Act::Plot => CursorIcon::Crosshair,
                     _ => CursorIcon::Pointer,
                 });
@@ -213,15 +284,44 @@ impl Win {
         }
     }
     fn press(&mut self) {
-        let act = self.app.hit(self.mouse.x as f32, self.mouse.y as f32);
-        self.drag = act == Act::Plot;
         self.release = None;
+        let Some(v) = &self.view else { return };
+        if let Some(d) = self.edge {
+            let _ = v.window.drag_resize_window(d);
+            return;
+        }
+        let act = self.app.hit(self.mouse.x as f32, self.mouse.y as f32);
+        match act {
+            Act::Caption => {
+                if self.caption.take().is_some_and(|t| t.elapsed() < DOUBLE) {
+                    self.app.click(Act::Max);
+                    self.wake();
+                } else {
+                    self.caption = Some(Instant::now());
+                    let _ = v.window.drag_window();
+                }
+                return;
+            }
+            // Like every window button, these act when the button is let go.
+            Act::Min | Act::Max | Act::Close => {
+                self.app.down = act;
+                return;
+            }
+            _ => {}
+        }
+        self.drag = act == Act::Plot;
         self.app.click(act);
         self.wake();
     }
     fn lift(&mut self) {
         self.drag = false;
-        self.app.down = Act::None;
+        let act = std::mem::replace(&mut self.app.down, Act::None);
+        if matches!(act, Act::Min | Act::Max | Act::Close)
+            && self.app.hit(self.mouse.x as f32, self.mouse.y as f32) == act
+        {
+            self.app.click(act);
+            self.app.down = Act::None;
+        }
         self.wake();
     }
     /// A tap clicks when the finger lifts; moving it scrolls a list or drags the plot.
@@ -278,6 +378,7 @@ impl Win {
             },
             K::Character(s) if alt && !ctrl => s.chars().for_each(|c| self.app.alt(c)),
             K::Character(s) => s.chars().for_each(|c| self.app.typed(c)),
+            K::Named(NamedKey::Space) => self.app.typed(' '),
             K::Named(n) => {
                 let n = match n {
                     NamedKey::Enter => Nav::Enter,
@@ -334,7 +435,7 @@ impl ApplicationHandler<Reply> for Win {
             .with_window_level(level)
             .with_window_icon(Icon::from_rgba(art.data().to_vec(), 64, 64).ok())
             .with_visible(false);
-        let window = match el.create_window(attrs) {
+        let window = match el.create_window(frameless(attrs)) {
             Ok(w) => Rc::new(w),
             Err(e) => {
                 eprintln!("voidcalc: cannot open a window: {e}");
@@ -396,8 +497,7 @@ impl ApplicationHandler<Reply> for Win {
     fn window_event(&mut self, el: &ActiveEventLoop, _: WindowId, e: WindowEvent) {
         match e {
             WindowEvent::CloseRequested => {
-                write("state.txt", &self.app.save());
-                el.exit();
+                self.quit = true;
             }
             WindowEvent::RedrawRequested => self.paint(),
             WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => self.redraw(),
@@ -440,6 +540,11 @@ impl ApplicationHandler<Reply> for Win {
             }
             _ => {}
         }
+        // Here and not in `about_to_wait`, which would sleep once more before leaving.
+        if self.quit {
+            write("state.txt", &self.app.save());
+            el.exit();
+        }
     }
 }
 
@@ -451,6 +556,7 @@ fn main() {
     if let Some(s) = read("state.txt") {
         app.load(&s);
     }
+    app.system_lang = system_language();
     app.start();
     let run = EventLoop::with_user_event().build().and_then(|el| {
         let mut win = Win {
@@ -467,6 +573,9 @@ fn main() {
             rest: Instant::now() + REST,
             release: None,
             clipboard: arboard::Clipboard::new().ok(),
+            caption: None,
+            edge: None,
+            quit: false,
         };
         el.run_app(&mut win)
     });

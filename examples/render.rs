@@ -9,8 +9,8 @@ use voidcalc::date::Date;
 use voidcalc::expr::{F, K, T};
 use voidcalc::paint::START;
 
-const SHOWN: [&str; 7] =
-    ["standard", "scientific", "menu", "graphing", "programmer", "length", "wide"];
+const SHOWN: [&str; 9] =
+    ["standard", "scientific", "menu", "graphing", "programmer", "length", "wide", "settings", "light"];
 
 fn keys(a: &mut App, s: &str) {
     for c in s.chars() {
@@ -39,7 +39,7 @@ fn shot(name: &str, page: Page, f: impl FnOnce(&mut App)) {
     a.hover = Act::None;
     a.down = Act::None;
     // The first paint measures the scrollable parts.
-    a.paint(true, 564, 1026, 1.5);
+    a.paint(true, 576, 1092, 1.5);
     save(&mut a, name, START);
 }
 
@@ -129,12 +129,39 @@ fn main() {
         a.fetched(Rates::parse(r));
         keys(a, "50");
     });
-    shot("settings", Page::Settings, |_| {});
     shot("update", Page::Settings, |a| a.checked(Some("9.0.0".into())));
     shot("update-menu", Page::Scientific, |a| {
         a.checked(Some("9.0.0".into()));
         a.click(Act::Drawer);
     });
+    for (i, name) in ["appearance", "calculation", "shortcuts", "about"].iter().enumerate() {
+        shot(name, Page::Settings, |a| a.click(Act::Tab(i)));
+    }
+    for (i, l) in voidcalc::lang::LANGS.iter().enumerate() {
+        shot(&format!("l-{}", l.0), Page::Scientific, |a| {
+            a.lang = i as u8 + 1;
+            keys(a, sum);
+        });
+        shot(&format!("s-{}", l.0), Page::Settings, |a| {
+            a.lang = i as u8 + 1;
+            a.click(Act::Tab(1));
+        });
+        shot(&format!("m-{}", l.0), Page::Date, |a| {
+            a.lang = i as u8 + 1;
+            a.dates.from = [Date::new(2026, 1, 15), Date::new(2026, 12, 28)];
+            a.click(Act::Drawer);
+        });
+        shot(&format!("d-{}", l.0), Page::Date, |a| {
+            a.lang = i as u8 + 1;
+            a.dates.from = [Date::new(2026, 1, 15), Date::new(2026, 12, 28)];
+        });
+    }
+    for id in ["dracula", "nord", "gruvbox", "tokyonight"] {
+        shot(id, Page::Scientific, |a| {
+            a.theme = voidcalc::themes::THEMES.iter().position(|t| t.id == id).unwrap_or(0);
+            keys(a, sum);
+        });
+    }
     shot("light", Page::Scientific, |a| {
         a.look = 2;
         keys(a, sum);
@@ -154,7 +181,12 @@ fn main() {
     };
     let mut a = App::new();
     wide(&mut a);
-    save(&mut a, "wide", (760.0, 660.0));
+    save(&mut a, "wide", (860.0, 640.0));
+    let mut b = App::new();
+    b.look = 1;
+    b.go(Page::Settings);
+    b.paint(true, 1440, 960, 1.5);
+    save(&mut b, "settings", (960.0, 640.0));
     a.click(Act::Side(true));
     a.down = Act::None;
     save(&mut a, "memory", START);

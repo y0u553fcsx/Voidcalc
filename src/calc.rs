@@ -235,6 +235,8 @@ pub struct Calc {
     /// Selected cell of a matrix or vector result.
     pub sel: (usize, usize),
     pub range: [Num; 3],
+    /// Standard mode: decimal results, and `100 + 10%` is 110.
+    pub simple: bool,
     eqn_kind: u8,
     /// Coefficients to return to after viewing the roots.
     eqn_cells: Option<Grid>,
@@ -278,6 +280,9 @@ fn continues(t: T) -> bool {
             | T::Or
             | T::Xor
             | T::Xnor
+            | T::Mod
+            | T::Shl
+            | T::Shr
             | T::ToRect
             | T::ToPolar
     )
@@ -304,6 +309,7 @@ impl Calc {
             radix: 10,
             sel: (0, 0),
             range: [Num::int(1), Num::int(5), Num::int(1)],
+            simple: false,
             eqn_kind: 1,
             eqn_cells: None,
             from_result: None,
@@ -322,7 +328,7 @@ impl Calc {
     /// Whether the text cursor should blink.
     pub fn editing(&self) -> bool {
         match &self.screen {
-            Screen::Edit => true,
+            Screen::Edit => !self.ed.is_empty() || self.mode == Mode::Table,
             Screen::Ask(a) => !a.entry.is_empty(),
             Screen::Range(_, e) => !e.is_empty(),
             Screen::Grid(g) => !g.entry.is_empty(),
@@ -414,7 +420,7 @@ impl Calc {
     }
 
     /// AC: clear the entry, or step back out of a special screen.
-    fn cancel(&mut self) {
+    pub fn cancel(&mut self) {
         self.sto = false;
         self.rcl = false;
         self.ins = false;
@@ -439,7 +445,8 @@ impl Calc {
     fn begin(&mut self, cont: bool) {
         if matches!(self.screen, Screen::Edit) {
             if cont && self.ed.is_empty() && self.mode != Mode::Table {
-                self.ed.insert(self.ans_token());
+                // The simple calculator shows, and continues from, a zero.
+                self.ed.insert(if self.simple { T::Digit(0) } else { self.ans_token() });
             }
             return;
         }
@@ -660,7 +667,7 @@ impl Calc {
     }
 
     /// Open a menu whose choice is inserted into the current expression.
-    fn menu_over(&mut self, m: Menu) {
+    pub fn menu_over(&mut self, m: Menu) {
         self.from_result = (!matches!(self.screen, Screen::Edit)).then(|| self.ans_token());
         self.screen = Screen::Menu(m, 0);
     }
@@ -779,7 +786,12 @@ impl Calc {
         }
         self.radix
     }
-    fn set_radix(&mut self, r: u32) {
+    pub fn set_radix(&mut self, r: u32) {
+        if matches!(self.screen, Screen::Edit) && r != self.radix {
+            // Keep the numbers being typed; only their notation changes.
+            let row = rebase(&self.ed.root, self.radix, r);
+            self.ed = Editor::from_row(row, true);
+        }
         self.radix = r;
         if let Screen::Result(Shown { out: Out::One(Val::C(c)), .. }) = &self.screen {
             if eval::format_int(c.re.v as i128, r).is_err() {
@@ -826,7 +838,7 @@ impl Calc {
         self.stmt.1 = all.len();
         let i = self.stmt.0.min(all.len() - 1);
         let start: usize = all[..i].iter().map(|s| s.len() + 1).sum();
-        let stmt = match parse(all[i], self.base()) {
+        let stmt = match parse_with(all[i], self.base(), self.simple) {
             Ok(s) => s,
             Err(e) => {
                 self.screen = Screen::Error(e.er, start + e.pos);
@@ -853,11 +865,11 @@ impl Calc {
         if s.solve_var.is_some() {
             return Err(Er::Syntax);
         }
-        if let Some(r) = self.base() {
+        if self.base().is_some() {
             if s.rhs.is_some() || s.to_polar.is_some() {
                 return Err(Er::Syntax);
             }
-            let v = eval::eval_int(&self.env, &s.ex, r)?;
+            let v = eval::eval_int(&self.env, &s.ex)?;
             return Ok(Out::One(Num::int(v).into()));
         }
         if let Some(rhs) = &s.rhs {
@@ -876,7 +888,7 @@ impl Calc {
     fn present(&self, out: Out, s: &Stmt) -> Shown {
         let int = self.mode == Mode::Base;
         let real = matches!(&out, Out::One(Val::C(c)) if c.is_real());
-        let form = if int {
+        let form = if int || self.simple {
             Form::Dec
         } else if s.has_dms && real {
             Form::Dms
@@ -918,7 +930,7 @@ impl Calc {
     }
 
     /// The scalar currently on display, computing the expression first if needed.
-    fn current(&mut self) -> Option<Cx> {
+    pub fn current(&mut self) -> Option<Cx> {
         if matches!(self.screen, Screen::Edit) && !self.ed.is_empty() {
             self.stmt.0 = 0;
             if !self.execute(false) {
@@ -954,7 +966,7 @@ impl Calc {
     fn store(&mut self, c: char) {
         if let Some(v) = self.current() {
             self.env.set_var(c, v);
-            self.tag(format!("→{c}"));
+            self.tag(format!("→{}", crate::typeset::var_name(c)));
         }
     }
     fn memory_add(&mut self, minus: bool) {
@@ -1501,8 +1513,8 @@ impl Calc {
         let list = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
         let two = self.env.stats.kind != Reg::OneVar;
         let quad = self.env.stats.kind == Reg::Quad;
-        let tok = |s: S| crate::lcd::token(T::Stat(s));
-        let est = |e: Est| crate::lcd::token(T::Est(e));
+        let tok = |s: S| crate::typeset::token(T::Stat(s));
+        let est = |e: Est| crate::typeset::token(T::Est(e));
         vec![match m {
             Menu::Mode => MODES.iter().map(|m| m.1.to_string()).collect(),
             Menu::Setup => {
@@ -1511,18 +1523,18 @@ impl Calc {
                     list(&["ab/c", "d/c", "CMPLX", "STAT", "Disp", "◀CONT▶"]),
                 ]
             }
-            Menu::CxForm => list(&["a+bⅈ", "r∠θ"]),
+            Menu::CxForm => list(&["a+bi", "r∠θ"]),
             Menu::Freq => list(&["ON", "OFF"]),
             Menu::Disp => list(&["Dot", "Comma"]),
-            Menu::Hyp => list(&["sinh", "cosh", "tanh", "sinh^{-1}", "cosh^{-1}", "tanh^{-1}"]),
+            Menu::Hyp => list(&["sinh", "cosh", "tanh", "sinh^{−1}", "cosh^{−1}", "tanh^{−1}"]),
             Menu::Drg => list(&["°", "^{r}", "^{g}"]),
             Menu::Clr => list(&["Setup", "Memory", "All"]),
-            Menu::Cmplx => list(&["arg", "Conjg", "▶r∠θ", "▶a+bⅈ"]),
+            Menu::Cmplx => list(&["arg", "Conjg", "▶r∠θ", "▶a+bi"]),
             Menu::Base => {
                 return vec![list(&["and", "or", "xor", "xnor", "Not", "Neg"]), list(&["d", "h", "b", "o"])]
             }
             Menu::StatType => list(&[
-                "1-VAR", "A+BX", "_+CX^{2}", "ln X", "ℯ^X", "A·B^X", "A·X^B", "1/X",
+                "1-VAR", "A+BX", "_+CX^{2}", "ln X", "e^X", "A·B^X", "A·X^B", "1/X",
             ]),
             Menu::Stat => list(&[
                 "Type",
@@ -1811,7 +1823,7 @@ impl Calc {
         }
     }
 
-    fn clear(&mut self, c: Clear) {
+    pub fn clear(&mut self, c: Clear) {
         if c != Clear::Memory {
             self.setup = DEFAULT;
         }
@@ -1850,6 +1862,115 @@ impl Calc {
             },
             _ => Screen::Pick(conv, first, page),
         };
+    }
+
+    // ------------------------------------------------- entry from the window
+
+    /// Put a token into whatever is being edited.
+    pub fn enter(&mut self, t: T) {
+        self.sync();
+        match &mut self.screen {
+            Screen::Edit | Screen::Result(_) | Screen::Solved(..) => self.input(t),
+            Screen::Ask(Ask { entry: e, .. }) | Screen::Range(_, e) => enter_cell(e, t),
+            Screen::Grid(g) => enter_cell(&mut g.entry, t),
+            _ => {}
+        }
+    }
+    /// The same for a template, or its one-line form.
+    pub fn enter_block(&mut self, k: K) {
+        self.sync();
+        if !self.setup.math {
+            return self.enter(line_form(k));
+        }
+        match &mut self.screen {
+            Screen::Edit | Screen::Result(_) | Screen::Solved(..) => self.block(k),
+            Screen::Ask(Ask { entry: e, .. }) | Screen::Range(_, e) => put_block(e, k, false),
+            Screen::Grid(g) => put_block(&mut g.entry, k, false),
+            _ => {}
+        }
+    }
+    /// The editor receiving input, if any.
+    pub fn active(&mut self) -> Option<&mut Editor> {
+        match &mut self.screen {
+            Screen::Edit => Some(&mut self.ed),
+            Screen::Ask(Ask { entry: e, .. }) | Screen::Range(_, e) => Some(e),
+            Screen::Grid(g) => Some(&mut g.entry),
+            _ => None,
+        }
+    }
+    /// Take the square root of the operand before the cursor, as a simple calculator does.
+    pub fn root_of_entry(&mut self) {
+        self.sync();
+        let on_result = !matches!(self.screen, Screen::Edit);
+        if on_result {
+            self.begin(true);
+        }
+        let inner = if on_result { std::mem::take(&mut self.ed).root } else { self.ed.take_before() };
+        if inner.is_empty() {
+            return self.block(K::Sqrt);
+        }
+        self.ed.insert_nodes(vec![Node::B(K::Sqrt, vec![inner])]);
+    }
+    /// Change the sign of the number before the cursor.
+    pub fn negate(&mut self) {
+        if matches!(self.screen, Screen::Result(_) | Screen::Solved(..)) {
+            let ans = self.ans_token();
+            self.begin(false);
+            self.ed.insert(T::Neg);
+            self.ed.insert(ans);
+            return;
+        }
+        if let Some(e) = self.active() {
+            e.toggle_sign();
+        }
+    }
+    /// CE: remove the last operand, or everything on a result.
+    pub fn clear_entry(&mut self) {
+        match self.active() {
+            Some(e) if !e.is_empty() => {
+                if e.take_before().is_empty() {
+                    e.delete();
+                }
+            }
+            _ => self.press(Key::Ac),
+        }
+    }
+    pub fn store_in(&mut self, c: char) {
+        if matches!(self.screen, Screen::Edit | Screen::Result(_) | Screen::Solved(..)) {
+            self.sync();
+            self.store(c);
+        }
+    }
+    /// Show a menu, leaving a data table first if one is open.
+    pub fn open_menu(&mut self, m: Menu) {
+        if !matches!(self.screen, Screen::Edit | Screen::Result(_)) {
+            self.cancel();
+            self.screen = Screen::Edit;
+        }
+        self.menu_over(m);
+    }
+    /// The integer on display in Programmer mode, computed live while typing.
+    pub fn live_int(&self) -> i128 {
+        match &self.screen {
+            Screen::Result(Shown { out: Out::One(Val::C(c)), .. }) => c.re.v as i128,
+            Screen::Edit => {
+                let eval = |r: &[Node]| {
+                    let s = parse(r, Some(self.radix)).ok()?;
+                    eval::eval_int(&self.env, &s.ex).ok()
+                };
+                let r = &self.ed.root;
+                eval(r)
+                    .or_else(|| {
+                        // Unfinished: show the number being typed.
+                        let digit = |n: &Node| matches!(n, Node::T(T::Digit(_)));
+                        let end = r.iter().rposition(digit)? + 1;
+                        let start = r[..end].iter().rposition(|n| !digit(n)).map_or(0, |i| i + 1);
+                        eval(&r[start..end])
+                    })
+                    .unwrap_or(0)
+            }
+            _ => 0,
+        }
     }
 
     // ----------------------------------------------------------- clipboard
@@ -1981,6 +2102,62 @@ impl Calc {
 enum In {
     T(T),
     B(K),
+}
+
+fn enter_cell(e: &mut Editor, t: T) {
+    if matches!(t, T::Eq | T::Colon) {
+        return;
+    }
+    if continues(t) && e.is_empty() {
+        e.insert(T::Ans);
+    }
+    e.insert(t);
+}
+
+fn line_form(k: K) -> T {
+    T::Fn(match k {
+        K::Frac | K::Mixed => return T::FracL,
+        K::Pow => return T::PowL,
+        K::Root => return T::RootL,
+        K::Sqrt => F::Sqrt,
+        K::Cbrt => F::Cbrt,
+        K::Abs => F::Abs,
+        K::LogB => F::Log,
+        K::Int => F::Int,
+        K::Diff => F::Diff,
+        K::Sum => F::Sum,
+        K::TenP => F::TenP,
+        K::EP => F::EP,
+    })
+}
+
+/// Rewrite the plain numbers of a row in another radix.
+fn rebase(row: &[Node], from: u32, to: u32) -> Row {
+    let mut out = Row::new();
+    let mut i = 0;
+    while i < row.len() {
+        let start = i;
+        while i < row.len() && matches!(row[i], Node::T(T::Digit(_))) {
+            i += 1;
+        }
+        if i == start {
+            out.push(row[i].clone());
+            i += 1;
+            continue;
+        }
+        let marked = start > 0 && matches!(row[start - 1], Node::T(T::Base(_)));
+        let value = parse(&row[start..i], Some(from)).ok().and_then(|s| match s.ex {
+            Ex::N(n) => n.as_int(),
+            _ => None,
+        });
+        match value.and_then(|v| eval::format_int(v, to).ok()) {
+            Some(s) if !marked => out.extend(s.chars().map(|c| {
+                Node::T(c.to_digit(16).map_or(T::Neg, |d| T::Digit(d as u8)))
+            })),
+            _ => out.extend_from_slice(&row[start..i]),
+        }
+    }
+    out
 }
 
 fn put_block(e: &mut Editor, k: K, ins: bool) {

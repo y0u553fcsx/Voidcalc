@@ -70,11 +70,23 @@ fn keys(c: &mut Calc, seq: &str) {
     }
 }
 
+/// Put the calculator's display on a pixel buffer.
+fn draw(c: &Calc) {
+    use voidcalc::art::{rect, Art, Theme, Type};
+    thread_local!(static TYPE: std::cell::RefCell<Type> = Type::new().into());
+    TYPE.with_borrow_mut(|t| {
+        let mut px = tiny_skia::Pixmap::new(320, 150).unwrap();
+        let mut a = Art::new(&mut px, t, Theme::new(true, 0), 1.0);
+        let r = rect(8.0, 4.0, 304.0, 142.0);
+        voidcalc::display::draw(&mut a, c, r, true, voidcalc::app::Act::None, &mut vec![]);
+    });
+}
+
 fn run(seq: &str) -> Calc {
     let mut c = Calc::new();
     keys(&mut c, seq);
     // Rendering must never panic, whatever the state.
-    view::render(&c, true);
+    draw(&c);
     c
 }
 
@@ -392,16 +404,16 @@ fn complex_numbers() {
 fn base_n() {
     let m = "mode 4 ";
     let cases = [
-        ("log 11 + 1 =", "0000000000000100"),
-        ("pow 1 sin + 1 =", "0000001E"),
-        ("10 = pow", "0000000A"),
-        ("10 = log", "0000000000001010"),
-        ("10 = ln", "00000000012"),
-        ("log 1010 s:3 1 1100 =", "0000000000001000"),
-        ("log 1010 s:3 2 1100 =", "0000000000001110"),
-        ("log 1010 s:3 3 1100 =", "0000000000000110"),
-        ("log 1111 s:3 4 101 =", "1111111111110101"),
-        ("log s:3 5 1010 ) =", "1111111111110101"),
+        ("log 11 + 1 =", "100"),
+        ("pow 1 sin + 1 =", "1E"),
+        ("10 = pow", "A"),
+        ("10 = log", "1010"),
+        ("10 = ln", "12"),
+        ("log 1010 s:3 1 1100 =", "1000"),
+        ("log 1010 s:3 2 1100 =", "1110"),
+        ("log 1010 s:3 3 1100 =", "110"),
+        ("log 1111 s:3 4 101 =", "11111111111111111111111111110101"),
+        ("log s:3 5 1010 ) =", "11111111111111111111111111110101"),
         ("pow s:3 6 1 ) =", "FFFFFFFF"),
         ("pow tan tan tan tan tan tan tan tan = sq", "-1"),
         ("7 / 2 =", "3"),
@@ -606,8 +618,7 @@ fn survives_random_keys() {
                     c.press(k);
                     let took = one.elapsed().as_secs();
                     assert!(took < 6, "{k:?} took {took}s on {before:?}");
-                    let l = view::render(&c, true);
-                    assert_eq!(l.dots.px.len(), (l.dots.w * l.dots.h) as usize);
+                    draw(&c);
                     n += 1;
                 }
                 assert!(n > 1000);

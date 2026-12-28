@@ -848,6 +848,7 @@ pub fn format_dec(v: f64, f: Digits) -> Dec {
     if v == 0.0 {
         return match f {
             Digits::Fix(n) => Dec { m: place(&[0], 1, Some(n as usize)), e: None },
+            Digits::Sci(n) if n > 9 => Dec { m: "0".into(), e: Some(0) },
             Digits::Sci(n) => {
                 let sig = if n == 0 { 10 } else { n as usize };
                 Dec { m: place(&[0], 1, Some(sig - 1)), e: Some(0) }
@@ -878,6 +879,8 @@ pub fn format_dec(v: f64, f: Digits) -> Dec {
             let zero = m.bytes().all(|b| b == b'0' || b == b'.');
             Dec { m: if zero { m } else { format!("{neg}{m}") }, e: None }
         }
+        // The F-E key: all digits, without trailing zeros.
+        Digits::Sci(n) if n > 9 => sci(10, false),
         Digits::Sci(n) => sci(if n == 0 { 10 } else { n as i32 }, true),
     }
 }
@@ -889,7 +892,7 @@ pub fn format_eng(v: f64, e: i32, f: Digits) -> Dec {
     }
     let neg = if v < 0.0 { "-" } else { "" };
     let sig = match f {
-        Digits::Sci(n) if n > 0 => n as i32,
+        Digits::Sci(n) if (1..=9).contains(&n) => n as i32,
         _ => 10,
     };
     let (d, x) = round_digits(v, sig);

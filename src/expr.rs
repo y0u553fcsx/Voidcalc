@@ -128,6 +128,9 @@ pub enum T {
     Or,
     Xor,
     Xnor,
+    Mod,
+    Shl,
+    Shr,
     Base(char),
     ToRect,
     ToPolar,
@@ -186,6 +189,9 @@ pub enum Op {
     Or,
     Xor,
     Xnor,
+    Mod,
+    Shl,
+    Shr,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -236,6 +242,8 @@ struct Parser<'a> {
     base: Option<u32>,
     f: Flags,
     depth: u32,
+    /// `100 + 10%` means 110, as on a simple calculator.
+    percent_of: bool,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -275,7 +283,7 @@ impl Parser<'_> {
         if self.depth > 24 {
             return Err(Er::Syntax);
         }
-        let mut p = Parser { n: row, i: 0, base: self.base, f: self.f, depth: self.depth + 1 };
+        let mut p = Parser { n: row, i: 0, depth: self.depth + 1, ..*self };
         let e = p.expr()?;
         self.f = p.f;
         if p.i < row.len() {
@@ -298,11 +306,23 @@ impl Parser<'_> {
         }
     }
     fn and(&mut self) -> P<Ex> {
-        let mut a = self.sum()?;
+        let mut a = self.shift()?;
         while self.eat(T::And) {
-            a = bin(Op::And, a, self.sum()?);
+            a = bin(Op::And, a, self.shift()?);
         }
         Ok(a)
+    }
+    fn shift(&mut self) -> P<Ex> {
+        let mut a = self.sum()?;
+        loop {
+            let op = match self.peek() {
+                Some(T::Shl) => Op::Shl,
+                Some(T::Shr) => Op::Shr,
+                _ => return Ok(a),
+            };
+            self.i += 1;
+            a = bin(op, a, self.sum()?);
+        }
     }
     fn sum(&mut self) -> P<Ex> {
         let mut a = self.product()?;
@@ -313,7 +333,14 @@ impl Parser<'_> {
                 _ => return Ok(a),
             };
             self.i += 1;
-            a = bin(op, a, self.product()?);
+            let start = self.i;
+            let mut b = self.product()?;
+            let term = &self.n[start..self.i];
+            let simple = !term.iter().any(|n| matches!(n, Node::T(T::Mul | T::Div | T::Mod)));
+            if self.percent_of && simple && term.last() == Some(&Node::T(T::Pct)) {
+                b = bin(Op::Mul, a.clone(), b);
+            }
+            a = bin(op, a, b);
         }
     }
     fn product(&mut self) -> P<Ex> {
@@ -322,6 +349,7 @@ impl Parser<'_> {
             let op = match self.peek() {
                 Some(T::Mul) => Op::Mul,
                 Some(T::Div) => Op::Div,
+                Some(T::Mod) => Op::Mod,
                 _ => return Ok(a),
             };
             self.i += 1;
@@ -546,8 +574,7 @@ impl Parser<'_> {
             return Err(Er::Syntax);
         }
         // Hexadecimal, octal and binary literals carry the sign in the top bit.
-        let bits = if radix == 2 { 16 } else { 32 };
-        let half = 1i128 << (bits - 1);
+        let half = 1i128 << 31;
         if radix != 10 {
             if v >= 2 * half {
                 return Err(Er::Math);
@@ -656,7 +683,11 @@ impl Parser<'_> {
 
 /// Parse one statement (a row without `:`).
 pub fn parse(row: &[Node], base: Option<u32>) -> Result<Stmt, ParseErr> {
-    let mut p = Parser { n: row, i: 0, base, f: Flags::default(), depth: 0 };
+    parse_with(row, base, false)
+}
+
+pub fn parse_with(row: &[Node], base: Option<u32>, percent_of: bool) -> Result<Stmt, ParseErr> {
+    let mut p = Parser { n: row, i: 0, base, f: Flags::default(), depth: 0, percent_of };
     let mut go = || -> P<Stmt> {
         let ex = p.expr()?;
         let rhs = if p.eat(T::Eq) { Some(p.expr()?) } else { None };

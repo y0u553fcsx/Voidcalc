@@ -104,6 +104,17 @@ impl Editor {
         let start = self.pos;
         self.row_mut().drain(start..end).collect()
     }
+    pub fn toggle_sign(&mut self) {
+        let start = operand_start(self.row(), self.pos);
+        let neg = Node::T(T::Neg);
+        if start > 0 && self.row()[start - 1] == neg {
+            self.row_mut().remove(start - 1);
+            self.pos -= 1;
+        } else if !self.full() {
+            self.row_mut().insert(start, neg);
+            self.pos += 1;
+        }
+    }
     pub fn delete(&mut self) {
         if self.pos > 0 {
             let p = self.pos - 1;

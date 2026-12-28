@@ -289,6 +289,7 @@ impl Env {
                 }
                 C(a.div(&b)?)
             }
+            (Op::Mod, C(a), C(b)) => remainder(a.real()?, b.real()?)?.into(),
             (Op::Pow, C(a), C(b)) => C(a.pow(&b)?),
             (Op::Root, C(n), C(x)) => {
                 let (n, x) = (n.real()?.clone(), x.real()?.clone());
@@ -754,6 +755,20 @@ fn zip(a: &[Num], b: &[Num], f: impl Fn(&Num, &Num) -> Res<Num>) -> Res<Vec<Num>
     a.iter().zip(b).map(|(x, y)| f(x, y)).collect()
 }
 
+/// Remainder with the sign of the dividend.
+fn remainder(a: &Num, b: &Num) -> Res<Num> {
+    if b.is_zero() {
+        return Err(Er::Math);
+    }
+    if let (Some(x), Some(y)) = (a.as_rat(), b.as_rat()) {
+        let q = y.inv().and_then(|y| x.mul(y)).map(|q| Rat::int(q.n / q.d));
+        if let Some(r) = q.and_then(|q| q.mul(y)).and_then(|p| x.add(p.neg())) {
+            return Ok(Num::rat(r));
+        }
+    }
+    Num::f(a.v % b.v).ck()
+}
+
 fn factorial(n: &Num) -> Res<Num> {
     let n = n.as_int().filter(|n| (0..=69).contains(n)).ok_or(Er::Math)?;
     (1..=n).try_fold(Num::int(1), |a, k| a.mul(&Num::int(k)))
@@ -778,8 +793,8 @@ fn permute(n: &Num, r: &Num, combine: bool) -> Res<Num> {
 
 // ------------------------------------------------------------------ BASE-N
 
-fn fit(v: i128, radix: u32) -> Res<i128> {
-    let half = if radix == 2 { 1i128 << 15 } else { 1i128 << 31 };
+fn fit(v: i128) -> Res<i128> {
+    let half = 1i128 << 31;
     if v < -half || v >= half {
         return Err(Er::Math);
     }
@@ -787,7 +802,7 @@ fn fit(v: i128, radix: u32) -> Res<i128> {
 }
 
 /// Integer evaluation for BASE-N mode.
-pub fn eval_int(env: &Env, e: &Ex, radix: u32) -> Res<i128> {
+pub fn eval_int(env: &Env, e: &Ex) -> Res<i128> {
     let whole = |c: &Cx| Ok(c.real()?.v.trunc() as i128);
     let v = match e {
         // 2147483648 is only valid right after a minus sign; `fit` rejects it here.
@@ -796,12 +811,12 @@ pub fn eval_int(env: &Env, e: &Ex, radix: u32) -> Res<i128> {
         Ex::Ans => whole(&env.ans)?,
         Ex::Neg(a) => match a.as_ref() {
             Ex::N(n) => -n.as_int().ok_or(Er::Syntax)?,
-            a => -eval_int(env, a, radix)?,
+            a => -eval_int(env, a)?,
         },
-        Ex::Fn(F::Neg, a) => -eval_int(env, &a[0], radix)?,
-        Ex::Fn(F::Not, a) => !eval_int(env, &a[0], radix)?,
+        Ex::Fn(F::Neg, a) => -eval_int(env, &a[0])?,
+        Ex::Fn(F::Not, a) => !eval_int(env, &a[0])?,
         Ex::Bin(op, a, b) => {
-            let (a, b) = (eval_int(env, a, radix)?, eval_int(env, b, radix)?);
+            let (a, b) = (eval_int(env, a)?, eval_int(env, b)?);
             match op {
                 Op::Add => a + b,
                 Op::Sub => a - b,
@@ -812,23 +827,28 @@ pub fn eval_int(env: &Env, e: &Ex, radix: u32) -> Res<i128> {
                 Op::Or => a | b,
                 Op::Xor => a ^ b,
                 Op::Xnor => !(a ^ b),
+                Op::Mod if b == 0 => return Err(Er::Math),
+                Op::Mod => a % b,
+                Op::Shl | Op::Shr if !(0..32).contains(&b) => return Err(Er::Math),
+                // Bits shifted past the top are lost, as in a 32-bit register.
+                Op::Shl => ((a as i32) << b) as i128,
+                Op::Shr => a >> b,
                 _ => return Err(Er::Syntax),
             }
         }
         _ => return Err(Er::Syntax),
     };
-    fit(v, radix)
+    fit(v)
 }
 
 /// Text of an integer in the given radix (two's complement below zero).
 pub fn format_int(v: i128, radix: u32) -> Res<String> {
-    fit(v, radix)?;
-    let bits = if radix == 2 { 16 } else { 32 };
-    let u = if v < 0 && radix != 10 { v + (1i128 << bits) } else { v };
+    fit(v)?;
+    let u = if v < 0 && radix != 10 { v + (1i128 << 32) } else { v };
     Ok(match radix {
-        2 => format!("{u:016b}"),
-        8 => format!("{u:011o}"),
-        16 => format!("{u:08X}"),
+        2 => format!("{u:b}"),
+        8 => format!("{u:o}"),
+        16 => format!("{u:X}"),
         _ => u.to_string(),
     })
 }

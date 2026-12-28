@@ -1,9 +1,9 @@
 [package]
 name = "voidcalc"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 authors = ["Youssef (y0u553fcsx)"]
-description = "A small, fast fx-991ES-style scientific calculator, built with Rust."
+description = "A modern, fast calculator, from simple to fx-991ES-style scientific, built with Rust."
 license = "MIT"
 repository = "https://github.com/y0u553fcsx/Voidcalc"
 readme = "README.md"

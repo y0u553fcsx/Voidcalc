@@ -242,6 +242,9 @@ pub struct Calc {
     eqn_cells: Option<Grid>,
     /// A menu was opened on top of a result: the token that stands for it.
     from_result: Option<T>,
+    /// A menu to open over a prompt or data table, and that screen while the menu is open.
+    over: Option<Screen>,
+    under: Option<Screen>,
 }
 
 impl Default for Calc {
@@ -313,6 +316,8 @@ impl Calc {
             eqn_kind: 1,
             eqn_cells: None,
             from_result: None,
+            over: None,
+            under: None,
         }
     }
 
@@ -370,6 +375,7 @@ impl Calc {
             return self.cancel();
         }
         if key == Key::Mode {
+            self.under = None;
             self.screen = Screen::Menu(if sh { Menu::Setup } else { Menu::Mode }, 0);
             return;
         }
@@ -417,6 +423,9 @@ impl Calc {
                 self.main_key(key, sh, al);
             }
         }
+        if let Some(menu) = self.over.take() {
+            self.under = Some(std::mem::replace(&mut self.screen, menu));
+        }
     }
 
     /// AC: clear the entry, or step back out of a special screen.
@@ -429,6 +438,10 @@ impl Calc {
         self.suffix.clear();
         self.stmt = (0, 1);
         self.hist_pos = None;
+        if let Some(s) = self.under.take() {
+            self.screen = s;
+            return;
+        }
         match std::mem::replace(&mut self.screen, Screen::Edit) {
             // The expression survives leaving a menu, an error or a prompt.
             Screen::Menu(..) | Screen::Pick(..) | Screen::Confirm(_) if self.mode != Mode::Eqn => {}
@@ -610,6 +623,7 @@ impl Calc {
                 Key::Calc => t(T::Eq),
                 Key::Integ => t(T::Colon),
                 Key::Exp => t(T::E),
+                Key::Dot => f(F::RanInt),
                 _ => var_key(key).map(|c| In::T(T::Var(c))),
             };
         }
@@ -698,6 +712,10 @@ impl Calc {
 
     /// Insert a menu choice, honouring the result it was opened from.
     fn choose(&mut self, t: T) {
+        if let Some(s) = self.under.take() {
+            self.screen = s;
+            return self.enter(t);
+        }
         self.screen = Screen::Edit;
         if let Some(ans) = self.from_result.take() {
             self.ed = Editor::default();
@@ -1012,9 +1030,8 @@ impl Calc {
     /// Bring back a history entry, switching mode if it came from another one.
     pub fn show_history(&mut self, i: usize) {
         let Some(h) = self.history.get(i).cloned() else { return };
-        if h.mode != self.mode {
-            self.mode = h.mode;
-        }
+        self.mode = h.mode;
+        self.under = None;
         self.radix = h.radix;
         self.ed = Editor::from_row(h.row, true);
         self.suffix = h.suffix;
@@ -1204,6 +1221,9 @@ impl Calc {
             }
             Key::Del => e.delete(),
             Key::Rcl => self.rcl = !sh,
+            Key::Hyp if !sh && !al => self.over = Some(Screen::Menu(Menu::Hyp, 0)),
+            Key::Ans if sh => self.over = Some(Screen::Menu(Menu::Drg, 0)),
+            Key::N(d @ (7 | 8)) if sh => self.over = Some(Screen::Pick(d == 8, None, 0)),
             _ => match self.typed(key, sh, al) {
                 Some(In::T(t)) if !matches!(t, T::Eq | T::Colon) => {
                     if continues(t) && e.is_empty() {
@@ -1803,6 +1823,7 @@ impl Calc {
 
     pub fn set_mode(&mut self, m: Mode) {
         self.mode = m;
+        self.under = None;
         self.from_result = None;
         self.sync();
         self.screen = Screen::Edit;

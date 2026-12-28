@@ -69,6 +69,10 @@ impl Page {
             Page::Date | Page::Convert(_) | Page::Settings => return None,
         })
     }
+    /// Pages with the scientific keypad.
+    pub fn keypad(self) -> bool {
+        self.has_side() && !matches!(self, Page::Standard | Page::Programmer)
+    }
     /// Pages with a history and memory.
     pub fn has_side(self) -> bool {
         self.mode().is_some() && self != Page::Graphing
@@ -129,6 +133,10 @@ pub enum Act {
     /// Beside an open panel: close it.
     Away,
     Key(Key),
+    /// A key of the scientific keypad, which listens to SHIFT and ALPHA.
+    Face(Key),
+    /// Constant or conversion by number.
+    Code(u8),
     T(T),
     B(K),
     /// Entry of an on-screen menu.
@@ -140,15 +148,10 @@ pub enum Act {
     /// History (`false`) or memory (`true`) panel.
     Side(bool),
     Open(Popup),
-    Second,
     Negate,
     ClearEntry,
     Root,
-    TwoPow,
     CycleAngle,
-    SciNotation,
-    Solve,
-    Store(char),
     Menu(Menu),
     Eqn(u8),
     Radix(u32),
@@ -294,9 +297,6 @@ pub struct App {
     pub popup: Option<Popup>,
     /// Which unit or date the open list is for.
     choosing: usize,
-    pub second: bool,
-    /// Digits to go back to when scientific notation is switched off.
-    pub sci: Option<Digits>,
     /// Newest first; the first is the calculator's variable M.
     pub memory: Vec<Cx>,
     /// 0 follows the system, 1 is dark, 2 is light.
@@ -369,8 +369,6 @@ impl App {
             side_memory: false,
             popup: None,
             choosing: 0,
-            second: false,
-            sci: None,
             memory: vec![],
             look: 0,
             accent: 0,
@@ -440,7 +438,6 @@ impl App {
         self.popup = None;
         self.side = false;
         self.sure = false;
-        self.second = false;
         self.scroll[3] = Scroll::default();
         self.search.clear();
         if p == Page::Settings && self.page != p {
@@ -459,8 +456,11 @@ impl App {
         if p != self.calc_page {
             if plain(p) && plain(self.calc_page) {
                 // Going between simple and scientific keeps the calculation.
-                if !matches!(self.calc.screen, Screen::Edit | Screen::Result(_)) {
-                    self.calc.cancel();
+                // A menu over a prompt takes two steps to leave.
+                for _ in 0..2 {
+                    if !matches!(self.calc.screen, Screen::Edit | Screen::Result(_)) {
+                        self.calc.cancel();
+                    }
                 }
             } else {
                 self.calc.set_mode(mode);
@@ -554,6 +554,11 @@ impl App {
             None | Plot => {}
             Away => (self.drawer, self.side) = (false, false),
             Key(k) => self.press(k),
+            Face(k) => self.face(k),
+            Code(n) => {
+                use crate::calc::Key::{Del, N};
+                [Del, N(n / 10), N(n % 10)].into_iter().for_each(|k| self.calc.press(k));
+            }
             T(t) => {
                 self.resume();
                 self.leave_template(t);
@@ -591,7 +596,6 @@ impl App {
                 }
                 self.popup = if self.popup == Some(p) { Option::None } else { Some(p) };
             }
-            Second => self.second = !self.second,
             Negate => {
                 self.resume();
                 self.calc.negate();
@@ -601,11 +605,6 @@ impl App {
                 self.resume();
                 self.calc.root_of_entry();
             }
-            TwoPow => {
-                self.resume();
-                self.calc.enter(crate::expr::T::Digit(2));
-                self.calc.enter_block(crate::expr::K::Pow);
-            }
             CycleAngle => {
                 self.calc.setup.angle = match self.calc.setup.angle {
                     Angle::Deg => Angle::Rad,
@@ -613,20 +612,6 @@ impl App {
                     Angle::Gra => Angle::Deg,
                 }
             }
-            SciNotation => {
-                self.calc.setup.digits = match self.sci.take() {
-                    Some(d) => d,
-                    Option::None => {
-                        self.sci = Some(self.calc.setup.digits);
-                        Digits::Sci(10)
-                    }
-                }
-            }
-            Solve => {
-                self.calc.shift = true;
-                self.calc.press(crate::calc::Key::Calc);
-            }
-            Store(c) => self.calc.store_in(c),
             Menu(m) => self.calc.open_menu(m),
             Eqn(k) => self.calc.open_eqn(k),
             Radix(r) => self.calc.set_radix(r),
@@ -757,7 +742,6 @@ impl App {
             Opt::Accent => self.accent = (v as usize).min(ACCENTS.len() - 1),
             Opt::Angle => s.angle = [Angle::Deg, Angle::Rad, Angle::Gra][v.min(2) as usize],
             Opt::Format => {
-                self.sci = None;
                 s.digits = match v {
                     0 => Digits::Norm1,
                     1 => Digits::Norm2,
@@ -788,7 +772,6 @@ impl App {
             Opt::Clear if !self.sure => self.sure = true,
             Opt::Clear => {
                 self.sure = false;
-                self.sci = None;
                 self.calc.clear(Clear::All);
                 self.calc.simple = false;
                 self.calc_page = Page::Scientific;
@@ -846,7 +829,49 @@ impl App {
             self.resume();
         }
         (self.calc.shift, self.calc.alpha) = (false, false);
-        self.calc.press(k);
+        // After OFF, Enter and Esc do what ON does.
+        let off = matches!(self.calc.screen, Screen::Off) && matches!(k, Key::Eq | Key::Ac);
+        self.calc.press(if off { Key::On } else { k });
+    }
+    /// A key of the scientific keypad, with SHIFT or ALPHA if one was pressed before.
+    fn face(&mut self, k: Key) {
+        let held = (self.calc.shift, self.calc.alpha);
+        let menu = match k {
+            Key::N(d) if held.0 => match d {
+                1 => Some(Page::Stats),
+                2 => Some(Page::Complex),
+                3 => Some(Page::Programmer),
+                4 => Some(Page::Matrix),
+                5 => Some(Page::Vector),
+                _ => None,
+            },
+            _ => None,
+        };
+        let ready = matches!(self.calc.screen, Screen::Edit | Screen::Result(_) | Screen::Solved(..));
+        match (k, menu) {
+            // The menus of another mode: go there, which asks for its data first.
+            (_, Some(p)) if ready && p.mode() != self.page.mode() => return self.go(p),
+            (Key::Del, _) if matches!(self.calc.screen, Screen::Error(Er::Math, _)) => {
+                return self.calc.press(Key::Left);
+            }
+            (Key::Shift | Key::Alpha | Key::Mode | Key::On | Key::Ac | Key::Eq, _) => {}
+            (Key::Left | Key::Right | Key::Up | Key::Down, _) => {}
+            _ => {
+                self.resume();
+                (self.calc.shift, self.calc.alpha) = held;
+            }
+        }
+        if let (Screen::Confirm(c @ (Clear::Memory | Clear::All)), Key::Eq) = (&self.calc.screen, k) {
+            self.memory.clear();
+            if *c == Clear::All {
+                self.graph = Graph::default();
+            }
+        }
+        if k == Key::Sub && held == (false, false) {
+            self.calc.type_minus();
+        } else {
+            self.calc.press(k);
+        }
     }
     fn pick_cell(&mut self, r: usize, c: usize) {
         // Keep what was typed into the cell being left.
@@ -891,10 +916,12 @@ impl App {
             self.calc.screen = Screen::Edit;
             self.graph.rows[self.graph.active] = self.calc.ed.root.clone();
         }
-        if let (Some(_), Screen::Result(s)) = (self.sci, &mut self.calc.screen) {
-            if s.form == Form::Exact {
-                s.form = Form::Dec;
-            }
+        // MODE and CLR can lead to a calculator with a page of its own.
+        if self.page.mode().is_some_and(|m| m != self.calc.mode) {
+            let mode = Some(self.calc.mode);
+            let page = PAGES[1..].iter().map(|p| p.0).find(|p| p.mode() == mode);
+            self.page = page.unwrap_or(Page::Scientific);
+            self.calc_page = self.page;
         }
     }
 
@@ -1036,7 +1063,7 @@ impl App {
                     _ => {}
                 }
                 if let Some(k) = input::typed(&mut self.calc, ch) {
-                    self.down = face(k);
+                    self.down = if self.page.keypad() { Act::Face(k) } else { face(k) };
                 }
             }
         }
@@ -1132,7 +1159,7 @@ impl App {
             _ => return,
         };
         self.press(k);
-        self.down = Act::Key(k);
+        self.down = if self.page.keypad() { Act::Face(k) } else { Act::Key(k) };
         self.after();
     }
 
@@ -1273,14 +1300,7 @@ impl App {
     // --------------------------------------------------------- persistence
 
     pub fn save(&self) -> String {
-        let mut calc = self.calc.save();
-        if let Some(d) = self.sci {
-            // The notation toggle is not a setting: keep the digits behind it.
-            let mut plain = Calc::new();
-            plain.load(&calc);
-            plain.setup.digits = d;
-            calc = plain.save();
-        }
+        let calc = self.calc.save();
         let page = if self.page == Page::Settings { self.before } else { self.page };
         let mut out = format!(
             "{calc}page {}\ntheme {}\nlang {}\nlook {}\naccent {}\npin {}\nmoney {} {}\n",

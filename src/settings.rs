@@ -327,7 +327,7 @@ impl Painter<'_, '_> {
                 Ctl::Choice(vec![(t("Textbook"), set(Opt::Textbook, 0)), (t("One line"), set(Opt::Textbook, 1))], !s.math as usize),
             ),
         ]);
-        let (format, places) = match app.sci.unwrap_or(s.digits) {
+        let (format, places) = match s.digits {
             Digits::Norm1 => (0, None),
             Digits::Norm2 => (1, None),
             Digits::Fix(n) => (2, Some(n)),

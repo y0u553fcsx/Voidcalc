@@ -27,9 +27,13 @@ pub struct Theme {
     pub text: Rgb,
     pub dim: Rgb,
     pub faint: Rgb,
-    /// What is switched on. Nothing else is coloured.
+    /// What is switched on.
     pub accent: Rgb,
     pub on_accent: Rgb,
+    /// What SHIFT and ALPHA do, and the other notes above the scientific keys.
+    pub shift: Rgb,
+    pub alpha: Rgb,
+    pub note: Rgb,
 }
 
 /// Accent colours to use instead of the theme's own, for dark and light.
@@ -56,7 +60,7 @@ fn luma(c: Rgb) -> f32 {
 impl Theme {
     pub fn new(theme: usize, dark: bool, accent: usize) -> Theme {
         let t = &THEMES[theme.min(THEMES.len() - 1)];
-        let [back, panel, text, body, faint, own, ..] = if dark { t.dark } else { t.light }.map(hex);
+        let [back, panel, text, body, faint, own, alpha, note, shift] = if dark { t.dark } else { t.light }.map(hex);
         let accent = match ACCENTS.get(accent) {
             Some(a) if accent > 0 => [a.1, a.0][dark as usize],
             _ => own,
@@ -76,6 +80,9 @@ impl Theme {
             faint,
             accent,
             on_accent: if luma(accent) > 0.6 { [16; 3] } else { [255; 3] },
+            shift,
+            alpha,
+            note,
         }
     }
 }
@@ -516,6 +523,8 @@ fn icon_path(name: &str) -> &'static str {
         "min" => "5 10 M 15 10 L",
         "max" => "5.8 5.2 M 14.2 5.2 14.8 5.8 14.8 14.2 14.2 14.8 5.8 14.8 5.2 14.2 5.2 5.8 L Z",
         "restore" => "5 7.4 M 12.6 7.4 12.6 15 5 15 L Z 7.4 7.4 M 7.4 5 15 5 15 12.6 12.6 12.6 L",
+        "fraction" => "6.8 2.4 M 13.2 2.4 13.2 7.6 6.8 7.6 L Z 4 10 M 16 10 L 6.8 12.4 M 13.2 12.4 13.2 17.6 6.8 17.6 L Z",
+        "mixed" => "2 7 M 7 7 7 13 2 13 L Z 11.4 2.4 M 16.6 2.4 16.6 7.4 11.4 7.4 L Z 9.6 10 M 18.4 10 L 11.4 12.6 M 16.6 12.6 16.6 17.6 11.4 17.6 L Z",
         "check" => "4 10.5 M 8.2 14.5 16 5.8 L",
         "trig" => "15.5 3 M 15.5 16.5 3 16.5 L Z 15.5 13 M 12 13 12 16.5 L",
         _ => "",

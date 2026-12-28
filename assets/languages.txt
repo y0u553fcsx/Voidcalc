@@ -34,10 +34,7 @@ Function|دالة|函数|Función|Fonction|Funktion|Função|Функция|関�
 Variables|المتغيرات|变量|Variables|Variables|Variablen|Variáveis|Переменные|変数|Değişkenler
 Constants|الثوابت|常数|Constantes|Constantes|Konstanten|Constantes|Константы|定数|Sabitler
 Convert|تحويل|换算|Convertir|Convertir|Umrechnen|Converter|Перевести|変換|Dönüştür
-Solve|حل|求解|Resolver|Résoudre|Lösen|Resolver|Решить|解く|Çöz
-Calc…|حساب…|代入…|Calcular…|Calculer…|Einsetzen…|Calcular…|Вычислить…|代入…|Hesapla…
 Click a name to use it|انقر على اسم لاستخدامه|单击名称即可使用|Haz clic en un nombre para usarlo|Cliquez sur un nom pour l’utiliser|Zum Verwenden auf einen Namen klicken|Clique em um nome para usá-lo|Нажмите на имя, чтобы вставить его|名前をクリックして使います|Kullanmak için bir ada tıklayın
-Store|تخزين|存储|Guardar|Stocker|Speichern|Guardar|Сохранить|保存|Kaydet
 add a function of x|أضف دالة في x|添加 x 的函数|añade una función de x|ajoutez une fonction de x|Funktion von x eingeben|adicione uma função de x|добавьте функцию от x|x の関数を追加|x’e bağlı fonksiyon ekleyin
 Next|التالي|下一个|Siguiente|Suivant|Weiter|Próximo|Далее|次へ|Sonraki
 History|السجل|历史记录|Historial|Historique|Verlauf|Histórico|Журнал|履歴|Geçmiş
@@ -100,16 +97,15 @@ Dimension error|خطأ في الأبعاد|维度错误|Error de dimensión|Erre
 No variable to solve for|لا يوجد متغير للحل|没有可求解的变量|No hay variable que resolver|Aucune variable à résoudre|Keine Variable zum Auflösen|Nenhuma variável para resolver|Нет переменной для решения|解く変数がありません|Çözülecek değişken yok
 No solution found|لم يُعثر على حل|未找到解|No se encontró solución|Aucune solution trouvée|Keine Lösung gefunden|Nenhuma solução encontrada|Решение не найдено|解が見つかりません|Çözüm bulunamadı
 Takes too long|يستغرق وقتًا طويلًا|计算时间过长|Tarda demasiado|Calcul trop long|Dauert zu lange|Demora demais|Слишком долго|時間がかかりすぎます|Çok uzun sürüyor
-Press an arrow to fix it, or C to clear|اضغط سهمًا للتصحيح أو C للمسح|按方向键修改，或按 C 清除|Pulsa una flecha para corregir o C para borrar|Flèche pour corriger, C pour effacer|Pfeil zum Korrigieren, C zum Löschen|Pressione uma seta para corrigir ou C para limpar|Стрелка – исправить, C – очистить|矢印で修正、C で消去|Düzeltmek için ok, silmek için C
+Press an arrow to fix it, or {c} to clear|اضغط سهمًا للتصحيح أو {c} للمسح|按方向键修改，或按 {c} 清除|Pulsa una flecha para corregir o {c} para borrar|Flèche pour corriger, {c} pour effacer|Pfeil zum Korrigieren, {c} zum Löschen|Pressione uma seta para corrigir ou {c} para limpar|Стрелка – исправить, {c} – очистить|矢印で修正、{c} で消去|Düzeltmek için ok, silmek için {c}
 No solution|لا يوجد حل|无解|Sin solución|Aucune solution|Keine Lösung|Sem solução|Нет решений|解なし|Çözüm yok
 Infinitely many solutions|عدد لا نهائي من الحلول|无穷多解|Infinitas soluciones|Une infinité de solutions|Unendlich viele Lösungen|Infinitas soluções|Бесконечно много решений|解が無数にあります|Sonsuz çözüm
 At most 30 rows|30 صفًا على الأكثر|最多 30 行|Máximo 30 filas|30 lignes au maximum|Höchstens 30 Zeilen|No máximo 30 linhas|Не более 30 строк|最大 30 行|En fazla 30 satır
-Press C to go back|اضغط C للرجوع|按 C 返回|Pulsa C para volver|C pour revenir|C drücken, um zurückzugehen|Pressione C para voltar|Нажмите C, чтобы вернуться|C で戻ります|Geri dönmek için C
+Press {c} to go back|اضغط {c} للرجوع|按 {c} 返回|Pulsa {c} para volver|{c} pour revenir|{c} drücken, um zurückzugehen|Pressione {c} para voltar|Нажмите {c}, чтобы вернуться|{c} で戻ります|Geri dönmek için {c}
 Clear?|هل تريد المسح؟|清除？|¿Borrar?|Effacer ?|Löschen?|Limpar?|Очистить?|消去しますか？|Silinsin mi?
-Press = to confirm, C to cancel|اضغط = للتأكيد أو C للإلغاء|按 = 确认，按 C 取消|Pulsa = para confirmar, C para cancelar|= pour confirmer, C pour annuler|= zum Bestätigen, C zum Abbrechen|Pressione = para confirmar, C para cancelar|= – подтвердить, C – отмена|= で確定、C で取り消し|Onay için =, iptal için C
+Press = to confirm, {c} to cancel|اضغط = للتأكيد أو {c} للإلغاء|按 = 确认，按 {c} 取消|Pulsa = para confirmar, {c} para cancelar|= pour confirmer, {c} pour annuler|= zum Bestätigen, {c} zum Abbrechen|Pressione = para confirmar, {c} para cancelar|= – подтвердить, {c} – отмена|= で確定、{c} で取り消し|Onay için =, iptal için {c}
 Conversion|تحويل|换算|Conversión|Conversion|Umrechnung|Conversão|Перевод|変換|Dönüşüm
 Constant|ثابت|常数|Constante|Constante|Konstante|Constante|Константа|定数|Sabit
-Type two digits|اكتب رقمين|输入两位数字|Escribe dos dígitos|Tapez deux chiffres|Zwei Ziffern eingeben|Digite dois algarismos|Введите две цифры|2 桁を入力|İki basamak yazın
 Solve for {x}, starting at|حل لإيجاد {x} بدءًا من|求解 {x}，初始值|Resolver {x}, empezando en|Résoudre pour {x}, à partir de|Nach {x} auflösen, Startwert|Resolver {x}, começando em|Найти {x}, начиная с|{x} について解く（初期値）|{x} için çöz, başlangıç
 Start at x =|البداية عند x =|起始 x =|Inicio en x =|Début à x =|Start bei x =|Início em x =|Начало: x =|開始 x =|Başlangıç x =
 End at x =|النهاية عند x =|结束 x =|Fin en x =|Fin à x =|Ende bei x =|Fim em x =|Конец: x =|終了 x =|Bitiş x =
@@ -134,7 +130,7 @@ Dimensions|الأبعاد|维数|Dimensiones|Dimensions|Dimensionen|Dimensões|�
 Complex|مركب|复数|Complejo|Complexe|Komplex|Complexo|Комплексные|複素数|Karmaşık
 Choose|اختر|选择|Elegir|Choisir|Auswählen|Escolher|Выбор|選択|Seçin
 = to solve|= للحل|按 = 求解|= para resolver|= pour résoudre|= zum Lösen|= para resolver|= – решить|= で解く|çözmek için =
-C when done|C عند الانتهاء|完成后按 C|C al terminar|C pour terminer|C, wenn fertig|C ao terminar|C – готово|完了したら C|bitince C
+{c} when done|{c} عند الانتهاء|完成后按 {c}|{c} al terminar|{c} pour terminer|{c}, wenn fertig|{c} ao terminar|{c} – готово|完了したら {c}|bitince {c}
 error|خطأ|错误|error|erreur|Fehler|erro|ошибка|エラー|hata
 One variable|متغير واحد|单变量|Una variable|Une variable|Eine Variable|Uma variável|Одна переменная|1 変数|Tek değişken
 Mean, σ|المتوسط، σ|平均值、σ|Media, σ|Moyenne, σ|Mittelwert, σ|Média, σ|Среднее, σ|平均、σ|Ortalama, σ

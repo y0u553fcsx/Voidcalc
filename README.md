@@ -27,7 +27,7 @@ Made by [@y0u553fcsx](https://github.com/y0u553fcsx)
 
 ## Overview
 
-voidcalc looks and works like the Windows calculator, with the functions of an fx-991ES scientific calculator inside. Start with the simple calculator and switch to scientific with one click; the calculation carries over. Expressions appear the way you write them on paper, and scientific results stay exact: `1÷√2` gives `√2/2`, not `0.7071`.
+voidcalc is a simple calculator like the one in Windows and a scientific one with the keys of an fx-991ES PLUS, each where you know it from the real thing. Start with the simple calculator and switch to scientific with one click; the calculation carries over. Expressions appear the way you write them on paper, and scientific results stay exact: `1÷√2` gives `√2/2`, not `0.7071`.
 
 It is written in Rust and small: the installer is under 3 MB and needs no administrator rights, and there is a portable version too. It belongs with [Voidframe](https://github.com/y0u553fcsx/Voidframe) and [Voidreel](https://github.com/y0u553fcsx/Voidreel) and shares their look, themes and settings.
 
@@ -69,7 +69,7 @@ voidcalc looks for a new version once a day and shows a dot on the menu when the
 | Calculator | What it does |
 | --- | --- |
 | Standard | Everyday arithmetic, percentages, roots |
-| Scientific | Exact fractions and roots, trigonometry, logarithms, integrals, derivatives, sums, equation solver, 40 constants |
+| Scientific | The fx-991ES PLUS keypad with SHIFT and ALPHA: exact fractions and roots, trigonometry, logarithms, integrals, derivatives, sums, equation solver, 40 constants, 40 conversions |
 | Graphing | Up to three functions; drag to move, scroll to zoom |
 | Programmer | Hex, decimal, octal and binary at once, bit logic and shifts (32-bit) |
 | Date calculation | Time between two dates, or add and subtract |
@@ -79,6 +79,7 @@ voidcalc looks for a new version once a day and shows a dot on the menu when the
 | Statistics | One variable, seven regressions, normal distribution |
 | Function table | Values of f(x) over a range |
 
+- **MODE** and the menus over the digits (MATRIX, VECTOR, STAT, CMPLX, BASE) lead to the other calculators, and **SETUP** to the angle unit and number format.
 - **Converters** for currency, volume, length, weight, temperature, energy, area, speed, time, power, data, pressure, angle and fuel use.
 - **History and memory**, beside the keys when the window is wide.
 - **Updates** that install with one click.

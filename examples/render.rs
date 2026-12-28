@@ -71,11 +71,22 @@ fn main() {
         keys(a, "1f1+xq>>0>1=");
     });
     shot("menu", Page::Scientific, |a| a.click(Act::Drawer));
-    shot("trigonometry", Page::Scientific, |a| a.click(Act::Open(Popup::Trig)));
-    shot("functions", Page::Scientific, |a| a.click(Act::Open(Popup::Function)));
-    shot("variables", Page::Scientific, |a| a.click(Act::Open(Popup::Variables)));
-    shot("constants", Page::Scientific, |a| a.click(Act::Open(Popup::Constants)));
-    shot("second", Page::Scientific, |a| a.click(Act::Second));
+    shot("trigonometry", Page::Graphing, |a| a.click(Act::Open(Popup::Trig)));
+    shot("functions", Page::Graphing, |a| a.click(Act::Open(Popup::Function)));
+    shot("variables", Page::Graphing, |a| a.click(Act::Open(Popup::Variables)));
+    for (name, held, key) in [
+        ("shift", Key::Shift, None),
+        ("alpha", Key::Alpha, None),
+        ("constants", Key::Shift, Some(Key::N(7))),
+        ("conversions", Key::Shift, Some(Key::N(8))),
+        ("mode", Key::Alpha, Some(Key::Mode)),
+        ("setup-menu", Key::Shift, Some(Key::Mode)),
+    ] {
+        shot(name, Page::Scientific, |a| {
+            a.click(Act::Face(held));
+            key.into_iter().for_each(|k| a.click(Act::Face(k)));
+        });
+    }
     shot("graphing", Page::Graphing, |a| {
         keys(a, "2s2x)=xqf4>-2=1f");
         a.click(Act::T(T::Var('X')));
@@ -105,7 +116,8 @@ fn main() {
         keys(a, "xq-5x+6");
         a.click(Act::T(T::Eq));
         keys(a, "0");
-        a.click(Act::Solve);
+        a.click(Act::Face(Key::Shift));
+        a.click(Act::Face(Key::Calc));
         keys(a, "0=");
     });
     shot("complex", Page::Complex, |a| {

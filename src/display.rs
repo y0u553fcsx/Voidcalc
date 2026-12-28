@@ -8,6 +8,7 @@ use crate::eval::{Out, Val};
 use crate::lang::{t as tr, tf};
 use crate::num::Num;
 use crate::stat::Reg;
+use crate::tables::{conversion_label, CONSTANTS};
 use crate::typeset::{hcat, row, text, var_name, Style, Tb};
 use crate::view;
 
@@ -76,7 +77,9 @@ impl Screenful<'_, '_> {
         let c = self.c;
         let s = &c.setup;
         let th = self.a.th;
-        if !c.env.var('M').re.is_zero() || !c.env.var('M').im.is_zero() {
+        let clear = &[("c", if self.keypad() { "AC" } else { "C" })];
+        // The scientific pages have a status line for this.
+        if !self.keypad() && !(c.env.var('M').re.is_zero() && c.env.var('M').im.is_zero()) {
             self.a.text(true, "M", 11.0, r.x, r.y + 10.0, th.dim);
         }
         if c.stmt.0 + 1 < c.stmt.1 && matches!(c.screen, Screen::Result(_)) {
@@ -126,7 +129,7 @@ impl Screenful<'_, '_> {
                     crate::num::Er::CantSolve => "No solution found",
                     crate::num::Er::TimeOut => "Takes too long",
                 };
-                self.message(tr(name), tr("Press an arrow to fix it, or C to clear"), r);
+                self.message(tr(name), &tf("Press an arrow to fix it, or {c} to clear", clear), r);
             }
             Screen::Message(m) => {
                 let m = match *m {
@@ -135,14 +138,10 @@ impl Screenful<'_, '_> {
                     "Insufficient MEM" => "At most 30 rows",
                     m => m,
                 };
-                self.message(tr(m), tr("Press C to go back"), r);
+                self.message(tr(m), &tf("Press {c} to go back", clear), r);
             }
-            Screen::Confirm(_) => self.message(tr("Clear?"), tr("Press = to confirm, C to cancel"), r),
-            Screen::Pick(conv, first, _) => {
-                let what = tr(if *conv { "Conversion" } else { "Constant" });
-                let n = first.map_or(String::new(), |d| d.to_string());
-                self.message(&format!("{what} 01–40: {n}_"), tr("Type two digits"), r);
-            }
+            Screen::Confirm(_) => self.message(tr("Clear?"), &tf("Press = to confirm, {c} to cancel", clear), r),
+            Screen::Pick(conv, first, page) => self.pick(*conv, *first, *page, r),
             Screen::Menu(m, page) => self.menu(*m, *page, r),
             Screen::Ask(q) => {
                 self.expr(top, 19.0);
@@ -215,6 +214,52 @@ impl Screenful<'_, '_> {
         }
     }
 
+    /// Drawn above the scientific keypad.
+    fn keypad(&self) -> bool {
+        !self.c.simple && self.c.mode != Mode::Base
+    }
+    /// Arrows to the other pages of a menu.
+    fn pager(&mut self, page: usize, pages: usize, r: Rect) {
+        if pages < 2 {
+            return;
+        }
+        let th = self.a.th;
+        for (k, name, dx) in [(Key::Up, "up", 48.0), (Key::Down, "down", 20.0)] {
+            let b = rect(r.x + r.w - dx - 8.0, r.y - 5.0, 26.0, 22.0);
+            let (x, y) = b.mid();
+            let live = if k == Key::Up { page > 0 } else { page + 1 < pages };
+            self.a.icon(name, x, y, 13.0, if live { th.text } else { th.line });
+            self.hits.push((b, Act::Key(k)));
+        }
+    }
+    /// The numbered constants or conversions, for a click or two digits.
+    fn pick(&mut self, conv: bool, first: Option<u8>, page: usize, r: Rect) {
+        let th = self.a.th;
+        let what = tr(if conv { "Conversion" } else { "Constant" });
+        let n = first.map_or(String::new(), |d| d.to_string());
+        self.a.text(true, &format!("{what} 01–40: {n}_"), 12.5, r.x, r.y + 12.0, th.dim);
+        let each = if conv { 4 } else { 6 };
+        self.pager(page, 40usize.div_ceil(each), r);
+        let (y0, gap) = (r.y + 20.0, 4.0);
+        let (w, h) = ((r.w + gap) / 2.0, ((r.y + r.h - y0 + gap) / (each / 2) as f32).min(44.0));
+        for (i, code) in (page * each + 1..=40).take(each).enumerate() {
+            let b = rect(r.x + w * (i % 2) as f32, y0 + h * (i / 2) as f32, w - gap, h - gap);
+            let act = Act::Code(code as u8);
+            let c = if self.hover == act { th.number } else { th.function };
+            self.a.fill(b, 5.0, c, 1.0);
+            let y = b.mid().1;
+            self.a.text(false, &format!("{code:02}"), 11.0, b.x + 8.0, y + 4.0, th.dim);
+            let s = if conv { conversion_label(code as u8) } else { CONSTANTS[code - 1].0.into() };
+            let room = if conv { b.w - 36.0 } else { 30.0 };
+            let t = best(room, b.h, 14.5, 8.0, |z| text(self.a.t, &s, z));
+            self.a.math(&t, b.x + 28.0, y, th.text);
+            if !conv {
+                self.a.fit(false, tr(CONSTANTS[code - 1].1), 11.0, b.x + 62.0, y + 4.0, b.w - 68.0, th.dim);
+            }
+            self.hits.push((b, act));
+        }
+    }
+
     fn menu(&mut self, m: Menu, page: usize, r: Rect) {
         let title = match m {
             Menu::Mode => "Mode",
@@ -242,15 +287,7 @@ impl Screenful<'_, '_> {
         let th = self.a.th;
         self.a.text(true, tr(title), 12.5, r.x, r.y + 12.0, th.dim);
         let pages = self.c.menu_items(m);
-        if pages.len() > 1 {
-            for (k, name, dx) in [(Key::Up, "up", 48.0), (Key::Down, "down", 20.0)] {
-                let b = rect(r.x + r.w - dx - 8.0, r.y - 5.0, 26.0, 22.0);
-                let (x, y) = b.mid();
-                let live = if k == Key::Up { page > 0 } else { page + 1 < pages.len() };
-                self.a.icon(name, x, y, 13.0, if live { th.text } else { th.line });
-                self.hits.push((b, Act::Key(k)));
-            }
-        }
+        self.pager(page, pages.len(), r);
         let items = &pages[page];
         let cols = match (m, items.len()) {
             (Menu::Eqn, _) => 1,
@@ -303,7 +340,7 @@ impl Screenful<'_, '_> {
             GridKind::Mat(i) => format!("Mat{}", (b'A' + i) as char),
             GridKind::Vct(i) => format!("Vct{}", (b'A' + i) as char),
             GridKind::Eqn(_) => tr("= to solve").into(),
-            GridKind::Stat => tr("C when done").into(),
+            GridKind::Stat => tf("{c} when done", &[("c", "AC")]),
         };
         let dim = self.a.th.dim;
         self.a.text(false, &title, 12.0, r.x + 2.0, r.y + r.h - 8.0, dim);

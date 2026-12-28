@@ -12,7 +12,7 @@ use crate::eval::format_int;
 use crate::expr::{F, K, T};
 use crate::graph::{self, Graph, FUNCTIONS};
 use crate::lang::{self, t, tf};
-use crate::num::Angle;
+use crate::num::{Angle, Digits};
 use crate::setup;
 use crate::tables::{conversion_label, CONSTANTS};
 use crate::typeset::{row, text, var_name, Style};
@@ -41,6 +41,8 @@ pub(crate) enum Look {
 }
 
 struct Cap(&'static str, Act, Look);
+/// A scientific key: label, then what SHIFT, ALPHA and other modes make of it.
+struct Face(&'static str, Key, &'static str, &'static str, &'static str);
 
 pub(crate) struct Painter<'a, 'b> {
     pub a: Art<'b>,
@@ -432,7 +434,6 @@ impl Painter<'_, '_> {
 
     /// Scientific, and the pages that add a row of their own to it.
     fn scientific(&mut self, r: Rect) {
-        use Look::*;
         let app = self.app;
         let calc = &app.calc;
         let extra: Vec<(&'static str, Act, bool)> = match app.page {
@@ -483,94 +484,233 @@ impl Painter<'_, '_> {
             Page::Table => vec![("x", Act::T(T::Var('X')), true), ("Edit f(x)", Act::Key(Key::Ac), true)],
             _ => vec![],
         };
-        let tight = r.h < 560.0;
-        let line = if tight { 27.0 } else { 31.0 };
-        let lines = if extra.is_empty() { 3.0 } else { 4.0 };
-        let d = ((r.h - line * lines) * 0.27).clamp(104.0, 210.0);
-        self.screen(rect(r.x, r.y, r.w, d));
-        let mut y = r.y + d + 4.0;
+        let calc_h = (r.h * 0.26).clamp(108.0, 230.0);
+        self.status(rect(r.x + 8.0, r.y, r.w - 16.0, 14.0));
+        self.screen(rect(r.x, r.y + 16.0, r.w, calc_h - 16.0));
+        let mut y = r.y + calc_h + 3.0;
+        let th = self.a.th;
+        self.a.fill(rect(r.x + 4.0, y, r.w - 8.0, 1.0), 0.0, th.line, 1.0);
+        y += 3.0;
+        if !extra.is_empty() {
+            let extra: Vec<_> = extra.iter().map(|(s, a, on)| (t(s), *a, *on)).collect();
+            let line = if r.h < 560.0 { 25.0 } else { 29.0 };
+            self.chips(rect(r.x, y, r.w, line), &extra);
+            y += line;
+        }
+        self.keypad(rect(r.x, y, r.w, r.y + r.h - y));
+    }
 
-        // Angle unit, notation, exact/decimal and the cursor keys.
+    /// What is switched on, above the display.
+    fn status(&mut self, r: Rect) {
+        let calc = &self.app.calc;
+        let th = self.a.th;
+        if matches!(calc.screen, Screen::Off) {
+            return;
+        }
+        let base = r.y + 11.0;
+        let m = calc.env.var('M');
+        let mut x = r.x;
+        for (s, c, on) in [
+            ("S", th.shift, calc.shift),
+            ("A", th.alpha, calc.alpha),
+            ("STO", th.text, calc.sto),
+            ("RCL", th.text, calc.rcl),
+            ("M", th.dim, !m.re.is_zero() || !m.im.is_zero()),
+        ] {
+            if on {
+                x = self.a.text(true, s, 11.0, x, base, c) + 9.0;
+            }
+        }
+        let digits = match calc.setup.digits {
+            Digits::Fix(_) => "FIX",
+            Digits::Sci(_) => "SCI",
+            _ => "",
+        };
         let angle = match calc.setup.angle {
             Angle::Deg => "DEG",
             Angle::Rad => "RAD",
             Angle::Gra => "GRAD",
         };
-        let th = self.a.th;
-        let result = matches!(calc.screen, Screen::Result(_) | Screen::Roots { .. });
-        let w = r.w / 8.6;
-        let mut x = r.x;
-        for (s, act, k, on) in [
-            (angle, Act::CycleAngle, 1.2, true),
-            ("F-E", Act::SciNotation, 1.0, true),
-            ("S⇔D", Act::Key(Key::SD), 1.2, result),
-            ("ENG", Act::Key(Key::Eng), 1.2, matches!(calc.screen, Screen::Result(_))),
-            ("#left", Act::Key(Key::Left), 1.0, true),
-            ("#up", Act::Key(Key::Up), 1.0, true),
-            ("#down", Act::Key(Key::Down), 1.0, true),
-            ("#right", Act::Key(Key::Right), 1.0, true),
-        ] {
-            let b = rect(x, y, w * k, line);
-            self.chip(b, s, act, on);
-            if s == "F-E" && app.sci.is_some() {
-                self.a.fill(rect(b.x + b.w * 0.25, b.y + b.h - 4.0, b.w * 0.5, 2.5), 1.2, th.accent, 1.0);
+        let mut x = r.x + r.w;
+        for (s, act) in [(if calc.setup.math { "Math" } else { "" }, Act::None), (angle, Act::CycleAngle), (digits, Act::None)] {
+            if s.is_empty() {
+                continue;
             }
-            x += w * k;
+            let w = self.a.t.width(false, s, 11.0);
+            let mut c = th.dim;
+            if act != Act::None {
+                self.hit(rect(x - w - 4.0, r.y, w + 8.0, r.h), act);
+                if self.app.hover == act {
+                    c = th.text;
+                }
+            }
+            self.a.text(false, s, 11.0, x - w, base, c);
+            x -= w + 12.0;
         }
-        y += line;
-        self.memory_row(rect(r.x, y, r.w, line));
-        y += line + 1.0;
-        self.a.fill(rect(r.x + 4.0, y - 1.0, r.w - 8.0, 1.0), 0.0, th.line, 1.0);
-        if !extra.is_empty() {
-            let extra: Vec<_> = extra.iter().map(|(s, a, on)| (t(s), *a, *on)).collect();
-            self.chips(rect(r.x, y, r.w, line), &extra);
-            y += line;
-        }
-        self.dropdowns(rect(r.x, y, r.w, line));
-        y += line + 2.0;
+    }
 
-        let s = app.second;
-        let pick = |a: Cap, b: Cap| if s { b } else { a };
-        let caps = [
-            Cap("2^{nd}", Act::Second, if s { Accent } else { Function }),
-            pick(Cap("π", Act::T(T::Pi), Function), Cap("Ans", Act::T(T::Ans), Function)),
-            pick(Cap("e", Act::T(T::E), Function), Cap("x", Act::T(T::Var('X')), Function)),
-            Cap("C", Act::Key(Key::Ac), Function),
-            Cap("#back", Act::Key(Key::Del), Function),
-            pick(Cap("x^{2}", Act::T(T::Sq), Function), Cap("x^{3}", Act::T(T::Cube), Function)),
-            pick(Cap("^{1}/x", Act::T(T::Inv), Function), Cap("^{a}/b", Act::B(K::Frac), Function)),
-            pick(Cap("|x|", Act::B(K::Abs), Function), Cap("%", Act::T(T::Pct), Function)),
-            pick(Cap("exp", Act::T(T::Exp), Function), Cap("Ran#", Act::T(T::Ran), Function)),
-            pick(Cap("mod", Act::T(T::Mod), Function), Cap("=", Act::T(T::Eq), Function)),
-            pick(Cap("^{2}√x", Act::B(K::Sqrt), Function), Cap("^{3}√x", Act::B(K::Cbrt), Function)),
-            pick(Cap("(", Act::T(T::LP), Function), Cap(":", Act::T(T::Colon), Function)),
-            pick(Cap(")", Act::T(T::RP), Function), Cap(self.comma(), Act::T(T::Comma), Function)),
-            pick(Cap("n!", Act::T(T::Fact), Function), Cap("nCr", Act::T(T::Ncr), Function)),
-            Cap("÷", Act::T(T::Div), Function),
-            pick(Cap("x^{y}", Act::B(K::Pow), Function), Cap("^{y}√x", Act::B(K::Root), Function)),
-            Cap("7", num(7), Number),
-            Cap("8", num(8), Number),
-            Cap("9", num(9), Number),
-            Cap("×", Act::T(T::Mul), Function),
-            pick(Cap("10^{x}", Act::B(K::TenP), Function), Cap("2^{x}", Act::TwoPow, Function)),
-            Cap("4", num(4), Number),
-            Cap("5", num(5), Number),
-            Cap("6", num(6), Number),
-            Cap("−", Act::T(T::Sub), Function),
-            pick(Cap("log", f(F::Log), Function), Cap("log_{y}x", Act::B(K::LogB), Function)),
-            Cap("1", num(1), Number),
-            Cap("2", num(2), Number),
-            Cap("3", num(3), Number),
-            Cap("+", Act::T(T::Add), Function),
-            pick(Cap("ln", f(F::Ln), Function), Cap("e^{x}", Act::B(K::EP), Function)),
-            Cap("", Act::Negate, Number),
-            Cap("0", num(0), Number),
-            Cap(self.mark(), Act::T(T::Dot), Number),
-            Cap("=", Act::Key(Key::Eq), Primary),
+    /// The keys of an fx-991ES PLUS where they are on the real one.
+    fn keypad(&mut self, r: Rect) {
+        use Look::*;
+        let top = [
+            [Face("SHIFT", Key::Shift, "", "", ""), Face("ALPHA", Key::Alpha, "", "", "")],
+            [Face("MODE", Key::Mode, "SETUP", "", ""), Face("ON", Key::On, "", "", "")],
+            [Face("CALC", Key::Calc, "SOLVE", "=", ""), Face("∫▫dx", Key::Integ, "d/dx▫", ":", "")],
+            [Face("x^{−1}", Key::Inv, "x!", "", ""), Face("log_{▫}▫", Key::LogB, "Σ▫", "", "")],
         ];
-        let pad = rect(r.x, y, r.w, r.y + r.h - y);
-        self.sign_label(&caps, 5, pad, |_| true);
-        self.popups(pad);
+        let small = [
+            Face("#fraction", Key::Frac, "#mixed", "", ""),
+            Face("√▫", Key::Sqrt, "^{3}√▫", "", ""),
+            Face("x^{2}", Key::Sq, "x^{3}", "", "DEC"),
+            Face("x^{▫}", Key::Pow, "^{▫}√▫", "", "HEX"),
+            Face("log", Key::Log, "10^{▫}", "", "BIN"),
+            Face("ln", Key::Ln, "e^{▫}", "", "OCT"),
+            Face("(−)", Key::Neg, "∠", "A", ""),
+            Face("°′″", Key::Dms, "←", "B", ""),
+            Face("hyp", Key::Hyp, "Abs", "C", ""),
+            Face("sin", Key::Sin, "sin^{−1}", "D", ""),
+            Face("cos", Key::Cos, "cos^{−1}", "E", ""),
+            Face("tan", Key::Tan, "tan^{−1}", "F", ""),
+            Face("RCL", Key::Rcl, "STO", "", ""),
+            Face("ENG", Key::Eng, "←", "", "i"),
+            Face("(", Key::LP, "%", "", ""),
+            Face(")", Key::RP, self.comma(), "X", ""),
+            Face("S⇔D", Key::SD, "a b/c⇔d/c", "Y", ""),
+            Face("M+", Key::MPlus, "M−", "M", ""),
+        ];
+        let large = [
+            Face("7", Key::N(7), "CONST", "", ""),
+            Face("8", Key::N(8), "CONV", "", ""),
+            Face("9", Key::N(9), "CLR", "", ""),
+            Face("DEL", Key::Del, "INS", "", ""),
+            Face("AC", Key::Ac, "OFF", "", ""),
+            Face("4", Key::N(4), "MATRIX", "", ""),
+            Face("5", Key::N(5), "VECTOR", "", ""),
+            Face("6", Key::N(6), "", "", ""),
+            Face("×", Key::Mul, "nPr", "", ""),
+            Face("÷", Key::Div, "nCr", "", ""),
+            Face("1", Key::N(1), "STAT", "", ""),
+            Face("2", Key::N(2), "CMPLX", "", ""),
+            Face("3", Key::N(3), "BASE", "", ""),
+            Face("+", Key::Add, "Pol", "", ""),
+            Face("−", Key::Sub, "Rec", "", ""),
+            Face("0", Key::N(0), "Rnd", "", ""),
+            Face(self.mark(), Key::Dot, "Ran#", "RanInt", ""),
+            Face("×10^{x}", Key::Exp, "π", "e", ""),
+            Face("Ans", Key::Ans, "DRG▶", "", ""),
+            Face("=", Key::Eq, "", "", ""),
+        ];
+        let gap = 3.0;
+        // Five rows of small keys, then four of larger ones.
+        let h = (r.h + gap) / (5.0 + 4.0 * 1.22);
+        let w = (r.w + gap) / 6.0;
+        for (i, pair) in top.iter().enumerate() {
+            for (j, key) in pair.iter().enumerate() {
+                let x = r.x + w * ((i % 2) * 4 + j) as f32;
+                self.face(rect(x, r.y + h * (i / 2) as f32, w - gap, h - gap), key, Function);
+            }
+        }
+        self.arrows(rect(r.x + 2.0 * w + 5.0, r.y + 5.0, 2.0 * w - gap - 10.0, 2.0 * h - gap - 5.0));
+        for (i, key) in small.iter().enumerate() {
+            let b = rect(r.x + w * (i % 6) as f32, r.y + h * (2 + i / 6) as f32, w - gap, h - gap);
+            self.face(b, key, Function);
+        }
+        let (y, h, w) = (r.y + 5.0 * h, h * 1.22, (r.w + gap) / 5.0);
+        for (i, key) in large.iter().enumerate() {
+            let look = match key.1 {
+                Key::N(_) | Key::Dot => Number,
+                Key::Del | Key::Ac => Accent,
+                Key::Eq => Primary,
+                _ => Function,
+            };
+            self.face(rect(r.x + w * (i % 5) as f32, y + h * (i / 5) as f32, w - gap, h - gap), key, look);
+        }
+    }
+    /// One key with what is printed above it.
+    fn face(&mut self, r: Rect, face: &Face, look: Look) {
+        let Face(s, key, shift, alpha, note) = *face;
+        let th = self.a.th;
+        let (sh, al) = (self.app.calc.shift, self.app.calc.alpha);
+        let head = (r.h * 0.31).clamp(8.0, 17.0);
+        let b = rect(r.x, r.y + head, r.w, r.h - head);
+        let mut c = self.button(b, Act::Face(key), look, true);
+        let own = match key {
+            Key::Shift => Some((th.shift, sh)),
+            Key::Alpha => Some((th.alpha, al)),
+            _ => None,
+        };
+        if let Some((colour, on)) = own {
+            c = colour;
+            if on {
+                self.a.fill(b, 7.0f32.min(b.h / 4.0), colour, 1.0);
+                c = th.panel;
+            }
+        }
+        let wide = s.chars().count() > 1 && !s.contains(['^', '_', '#']);
+        let size = (b.h * if wide { 0.46 } else { 0.56 }).min(b.w * 0.34).clamp(9.0, 26.0);
+        if look == Look::Number {
+            self.a.center(true, s, size, b, c);
+        } else {
+            self.label(s, size, b, c);
+        }
+
+        // Pressing SHIFT or ALPHA leaves only its own notes bright.
+        let fade = |c, on| if on { c } else { mix(c, th.panel, 0.65) };
+        let notes: Vec<_> = [
+            (shift, fade(th.shift, !al)),
+            (alpha, fade(th.alpha, !sh)),
+            (note, fade(th.note, !sh && !al)),
+        ]
+        .into_iter()
+        .filter(|n| !n.0.is_empty())
+        .collect();
+        let lay = |t: &Type, z: f32| -> Vec<_> {
+            let one = |n: &(&str, Rgb)| if n.0.starts_with('#') { None } else { Some(text(t, n.0, z)) };
+            notes.iter().map(one).collect()
+        };
+        let mut z = (head * 0.8).min(12.0);
+        let width = |v: &[Option<crate::typeset::Tb>], z: f32| {
+            v.iter().map(|b| b.as_ref().map_or(z * 1.3, |b| b.w)).sum::<f32>() + 5.0 * (v.len().max(1) - 1) as f32
+        };
+        let mut boxes = lay(self.a.t, z);
+        if width(&boxes, z) > r.w {
+            z *= r.w / width(&boxes, z);
+            boxes = lay(self.a.t, z);
+        }
+        // One note stands over the middle, two keep to the sides.
+        let spare = r.w - width(&boxes, z);
+        let edge = if boxes.len() > 1 { spare.min(6.0) / 2.0 } else { spare / 2.0 };
+        let step = if boxes.len() > 1 { 5.0 + (spare - 2.0 * edge) / (boxes.len() - 1) as f32 } else { 0.0 };
+        let (mut x, y) = (r.x + edge, r.y + head * 0.52);
+        for (b, (s, c)) in boxes.iter().zip(&notes) {
+            match b {
+                Some(b) => {
+                    self.a.math(b, x, y, *c);
+                    x += b.w + step;
+                }
+                None => {
+                    self.a.icon(&s[1..], x + z * 0.65, y, z * 1.3, *c);
+                    x += z * 1.3 + step;
+                }
+            }
+        }
+    }
+    /// The round pad with the four arrows.
+    fn arrows(&mut self, r: Rect) {
+        let th = self.a.th;
+        let q = r.h / 2.0;
+        self.a.fill(r, q, th.function, 1.0);
+        self.a.frame(r.inset(0.5), q, th.text, 0.1, 1.0);
+        let (w, h) = (r.w * 0.3, r.h / 2.0);
+        for (icon, key, b) in [
+            ("left", Key::Left, rect(r.x, r.y + h * 0.4, w, h * 1.2)),
+            ("right", Key::Right, rect(r.x + r.w - w, r.y + h * 0.4, w, h * 1.2)),
+            ("up", Key::Up, rect(r.x + w, r.y, r.w - 2.0 * w, h)),
+            ("down", Key::Down, rect(r.x + w, r.y + h, r.w - 2.0 * w, h)),
+        ] {
+            let c = self.button(b.inset(3.0), Act::Face(key), Look::Flat, true);
+            self.a.icon(icon, b.mid().0, b.mid().1, 16.0, c);
+        }
     }
     fn comma(&self) -> &'static str {
         if self.app.calc.setup.comma {
@@ -586,15 +726,9 @@ impl Painter<'_, '_> {
         self.dropdown(rect(r.x + w * 2.06, r.y, w * 0.94, r.h), t("Variables"), "", Popup::Variables);
     }
 
-    /// The open dropdown, over the top of the keys.
+    /// The open dropdown of the graphing page, over the top of the keys.
     fn popups(&mut self, pad: Rect) {
         let Some(p) = self.app.popup else { return };
-        let graph = self.app.page == Page::Graphing;
-        let dms: (&'static str, Act) = if matches!(self.app.calc.screen, Screen::Result(_)) {
-            ("°′″", Act::Key(Key::Dms))
-        } else {
-            ("°′″", Act::T(T::Dms))
-        };
         let items: Vec<(&'static str, Act)> = match p {
             Popup::Trig => vec![
                 ("sin", f(F::Sin)),
@@ -612,39 +746,26 @@ impl Painter<'_, '_> {
                 ("x° deg", Act::T(T::DegU)),
                 ("x^{r} rad", Act::T(T::RadU)),
                 ("x^{g} grad", Act::T(T::GraU)),
-                dms,
+                ("°′″", Act::T(T::Dms)),
                 ("Pol(x,y)", f(F::Pol)),
                 ("Rec(r,θ)", f(F::Rec)),
             ],
-            Popup::Function => {
-                let mut v = vec![
-                    ("∫ dx", Act::B(K::Int)),
-                    ("d/dx", Act::B(K::Diff)),
-                    ("∑", Act::B(K::Sum)),
-                    ("a/b", Act::B(K::Frac)),
-                    ("a b/c", Act::B(K::Mixed)),
-                    ("|x|", Act::B(K::Abs)),
-                    ("^{3}√x", Act::B(K::Cbrt)),
-                    ("^{y}√x", Act::B(K::Root)),
-                    ("log_{y}x", Act::B(K::LogB)),
-                    ("nPr", Act::T(T::Npr)),
-                    ("nCr", Act::T(T::Ncr)),
-                    ("e^{x}", Act::B(K::EP)),
-                ];
-                if !graph {
-                    v.extend([
-                        ("Rnd", f(F::Rnd)),
-                        ("Ran#", Act::T(T::Ran)),
-                        ("Ans", Act::T(T::Ans)),
-                    ]);
-                    if self.app.page == Page::Scientific {
-                        v.extend([("Solve", Act::Solve), ("Calc…", Act::Key(Key::Calc)), ("x =", Act::T(T::Eq))]);
-                    }
-                }
-                v.push(("Constants", Act::Open(Popup::Constants)));
-                v.push(("Convert", Act::Open(Popup::Conversions)));
-                v
-            }
+            Popup::Function => vec![
+                ("∫ dx", Act::B(K::Int)),
+                ("d/dx", Act::B(K::Diff)),
+                ("∑", Act::B(K::Sum)),
+                ("a/b", Act::B(K::Frac)),
+                ("a b/c", Act::B(K::Mixed)),
+                ("|x|", Act::B(K::Abs)),
+                ("^{3}√x", Act::B(K::Cbrt)),
+                ("^{y}√x", Act::B(K::Root)),
+                ("log_{y}x", Act::B(K::LogB)),
+                ("nPr", Act::T(T::Npr)),
+                ("nCr", Act::T(T::Ncr)),
+                ("e^{x}", Act::B(K::EP)),
+                ("Constants", Act::Open(Popup::Constants)),
+                ("Convert", Act::Open(Popup::Conversions)),
+            ],
             Popup::Variables => return self.mirrored(pad, |p| p.variables(pad)),
             Popup::Constants | Popup::Conversions => return self.mirrored(pad, |q| q.lists(p, pad)),
             _ => return,
@@ -673,7 +794,6 @@ impl Painter<'_, '_> {
     fn variables(&mut self, pad: Rect) {
         let calc = &self.app.calc;
         let names: Vec<char> = "ABCDEFXYM".chars().collect();
-        let graph = self.app.page == Page::Graphing;
         let h = ((pad.h - 30.0) / names.len() as f32).min(34.0);
         let b = rect(pad.x, pad.y, pad.w, h * names.len() as f32 + 30.0);
         self.panel(b);
@@ -681,21 +801,15 @@ impl Painter<'_, '_> {
         self.a.text(false, t("Click a name to use it"), 11.5, b.x + 14.0, b.y + 18.0, th.dim);
         for (i, n) in names.iter().enumerate() {
             let l = rect(b.x + 4.0, b.y + 24.0 + h * i as f32, b.w - 8.0, h);
-            let end = if graph { 0.0 } else { 74.0 };
-            let c = self.button(rect(l.x, l.y, l.w - end, l.h), Act::T(T::Var(*n)), Look::Flat, true);
+            let c = self.button(l, Act::T(T::Var(*n)), Look::Flat, true);
             let y = l.y + l.h / 2.0 + 5.0;
             self.a.text(true, &var_name(*n).to_string(), 15.0, l.x + 12.0, y, c);
-            let plot_var = graph && *n == 'X';
-            if !plot_var {
+            // X is what the plot runs over.
+            if *n != 'X' {
                 let v = calc.env.var(*n);
                 let v = view::complex(self.a.t, v, Form::Dec, false, false, 14.0, &calc.setup);
-                let r = rect(l.x + 40.0, l.y, l.w - end - 48.0, l.h);
+                let r = rect(l.x + 40.0, l.y, l.w - 48.0, l.h);
                 self.a.clipped(r, |a| a.math(&v, r.x, l.y + l.h / 2.0, th.dim));
-            }
-            if !graph {
-                let s = rect(l.x + l.w - 72.0, l.y + 3.0, 68.0, l.h - 6.0);
-                let c = self.button(s, Act::Store(*n), Look::Function, true);
-                self.a.center(false, t("Store"), 12.5, s, c);
             }
         }
     }

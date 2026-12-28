@@ -25,6 +25,7 @@ pub enum F {
     Cbrt,
     Abs,
     Rnd,
+    RanInt,
     Pol,
     Rec,
     Int,
@@ -629,7 +630,7 @@ impl Parser<'_> {
             T::Fn(f) => {
                 let (min, max) = match f {
                     F::Log => (1, 2),
-                    F::Pol | F::Rec => (2, 2),
+                    F::Pol | F::Rec | F::RanInt => (2, 2),
                     F::Int => (3, 4),
                     F::Diff => (2, 3),
                     F::Sum => (3, 3),

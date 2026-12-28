@@ -8,6 +8,7 @@ use voidcalc::expr::{F, K, T};
 use voidcalc::input;
 use voidcalc::art::{Theme, Type};
 use voidcalc::lang::{self, LANGS};
+use voidcalc::num::Er;
 use voidcalc::settings;
 use voidcalc::setup::{Do, Event, Phase, Setup};
 use voidcalc::tables::CONSTANTS;
@@ -162,20 +163,265 @@ fn scientific_keys() {
         (vec![n(1), n(7), Act::T(T::Mod), n(5), eq], "2"),
         (vec![n(5), Act::T(T::Fact), eq], "120"),
         (vec![n(2), Act::B(K::Pow), n(8), eq], "256"),
-        (vec![Act::TwoPow, n(5), eq], "32"),
         (vec![Act::B(K::TenP), n(3), eq], "1000"),
         (vec![n(3), Act::T(T::Exp), n(2), eq], "300"),
         (vec![Act::B(K::Abs), Act::T(T::Sub), n(4), eq], "4"),
         (vec![n(4), Act::Negate, eq, Act::T(T::Sq), eq], "16"),
         (vec![Act::T(T::Fn(F::Sin)), n(3), n(0), Act::T(T::RP), eq], "0.5"),
         (vec![Act::CycleAngle, Act::T(T::Fn(F::Cos)), Act::T(T::Pi), Act::T(T::RP), eq], "-1"),
-        (vec![Act::SciNotation, n(1), n(2), n(3), n(4), eq], "1.234e3"),
         (vec![Act::T(T::Const(28)), eq], "299792458"),
         (vec![n(1), n(0), Act::T(T::Conv(1)), eq], "25.4"),
     ] {
         let mut a = on(Page::Scientific);
         acts.iter().for_each(|x| a.click(*x));
         assert_eq!(result(&a), want, "{acts:?}");
+    }
+}
+
+/// Click keys of the scientific keypad where they are painted. `s:` is SHIFT, `a:` ALPHA.
+fn tap(a: &mut App, seq: &str) {
+    let mut press = |k: Key| {
+        a.paint(true, 384, 728, 1.0).unwrap();
+        let act = Act::Face(k);
+        let (x, y, _) = *a.spots().iter().find(|s| s.2 == act).unwrap_or_else(|| panic!("{k:?} on {:?}", a.page));
+        assert_eq!(a.hit(x, y), act);
+        a.click(act);
+    };
+    for w in seq.split_whitespace() {
+        let w = match w.split_once(':') {
+            Some((m, w)) => {
+                press(if m == "s" { Key::Shift } else { Key::Alpha });
+                w
+            }
+            None => w,
+        };
+        match FACES.concat().iter().find(|k| k.0 == w) {
+            Some(k) => press(k.1),
+            None if w == "left" => press(Key::Left),
+            None if w == "right" => press(Key::Right),
+            None => w.chars().for_each(|c| press(if c == '.' { Key::Dot } else { Key::N(c as u8 - b'0') })),
+        }
+    }
+}
+/// The rows of an fx-991ES PLUS from top to bottom, each from left to right.
+const FACES: [&[(&str, Key)]; 9] = [
+    &[("shift", Key::Shift), ("alpha", Key::Alpha), ("up", Key::Up), ("mode", Key::Mode), ("on", Key::On)],
+    &[("calc", Key::Calc), ("int", Key::Integ), ("down", Key::Down), ("inv", Key::Inv), ("logb", Key::LogB)],
+    &[("frac", Key::Frac), ("sqrt", Key::Sqrt), ("sq", Key::Sq), ("pow", Key::Pow), ("log", Key::Log), ("ln", Key::Ln)],
+    &[("neg", Key::Neg), ("dms", Key::Dms), ("hyp", Key::Hyp), ("sin", Key::Sin), ("cos", Key::Cos), ("tan", Key::Tan)],
+    &[("rcl", Key::Rcl), ("eng", Key::Eng), ("(", Key::LP), (")", Key::RP), ("sd", Key::SD), ("m+", Key::MPlus)],
+    &[("7", Key::N(7)), ("8", Key::N(8)), ("9", Key::N(9)), ("del", Key::Del), ("ac", Key::Ac)],
+    &[("4", Key::N(4)), ("5", Key::N(5)), ("6", Key::N(6)), ("*", Key::Mul), ("/", Key::Div)],
+    &[("1", Key::N(1)), ("2", Key::N(2)), ("3", Key::N(3)), ("+", Key::Add), ("-", Key::Sub)],
+    &[("0", Key::N(0)), (".", Key::Dot), ("exp", Key::Exp), ("ans", Key::Ans), ("=", Key::Eq)],
+];
+
+#[test]
+fn keypad_is_laid_out_like_the_real_one() {
+    for (w, h) in [(330, 560), (384, 728), (860, 640), (500, 1200)] {
+        for page in all_pages().into_iter().filter(|p| p.keypad()) {
+            let mut a = on(page);
+            a.paint(true, w, h, 1.0).unwrap();
+            let spots = a.spots();
+            let at = |k: Key| {
+                let all: Vec<_> = spots.iter().filter(|s| s.2 == Act::Face(k)).collect();
+                assert_eq!(all.len(), 1, "{k:?}");
+                (all[0].0, all[0].1)
+            };
+            let mut above = 0.0;
+            for row in FACES {
+                let p: Vec<_> = row.iter().map(|k| at(k.1)).collect();
+                assert!(p.windows(2).all(|v| v[0].0 + 20.0 < v[1].0), "{row:?}");
+                let y = p[0].1;
+                assert!(y > above + 15.0, "{row:?}");
+                above = y;
+            }
+            let ((l, y), (r, _)) = (at(Key::Left), at(Key::Right));
+            assert!(at(Key::Alpha).0 < l && l < at(Key::Up).0 && at(Key::Up).0 < r && r < at(Key::Mode).0);
+            assert!(at(Key::Up).1 < y && y < at(Key::Down).1);
+            let faces = spots.iter().filter(|s| matches!(s.2, Act::Face(_))).count();
+            assert_eq!(faces, FACES.concat().len() + 2);
+        }
+    }
+}
+
+#[test]
+fn every_key_of_the_keypad_works() {
+    let mut wrong = vec![];
+    for (seq, want) in [
+        // The sum in the picture.
+        ("sqrt 2 right frac 2 right + sqrt 2 right frac 3 =", "1.178511302"),
+        ("1 2 + 3 4 - 5 6 * 7 / 8 =", "-3"),
+        ("9 . 0 = ", "9"),
+        ("2 exp 3 =", "2000"),
+        ("5 = ans + 1 =", "6"),
+        ("( 2 + 3 ) * 4 =", "20"),
+        ("neg 5 + 3 =", "-2"),
+        ("1 2 3 del 4 =", "124"),
+        ("9 ac 7 =", "7"),
+        ("9 on 7 =", "7"),
+        ("frac 1 down 4 =", "0.25"),
+        ("1 2 left left 3 =", "312"),
+        ("frac 1 down 4 up 1 =", "2.75"),
+        ("sqrt 9 =", "3"),
+        ("4 sq =", "16"),
+        ("2 pow 8 =", "256"),
+        ("log 1000 ) =", "3"),
+        ("ln a:exp ) =", "1"),
+        ("logb 2 right 8 =", "3"),
+        ("4 inv =", "0.25"),
+        ("sin 30 ) =", "0.5"),
+        ("cos 60 ) =", "0.5"),
+        ("tan 45 ) =", "1"),
+        ("hyp 1 0 ) =", "0"),
+        ("2 dms 30 dms =", "2\u{b0}30'0\""),
+        ("2.5 = dms", "2\u{b0}30'0\""),
+        ("int a:) sq right 0 right 3 =", "9"),
+        ("a:) sq calc 5 =", "25"),
+        ("1 frac 4 = sd", "0.25"),
+        // SHIFT.
+        ("s:frac 1 right 1 right 2 =", "1.5"),
+        ("s:sqrt 8 =", "2"),
+        ("2 s:sq =", "8"),
+        ("s:pow 4 right 16 =", "2"),
+        ("s:log 3 =", "1000"),
+        ("s:ln 0 =", "1"),
+        ("s:logb a:) right 1 right 4 =", "10"),
+        ("s:int a:) sq right 3 =", "6"),
+        ("5 s:inv =", "120"),
+        ("s:hyp neg 5 =", "5"),
+        ("s:sin 1 ) =", "90"),
+        ("s:cos 0 ) =", "90"),
+        ("s:tan 1 ) =", "45"),
+        ("50 s:( =", "0.5"),
+        ("s:exp =", "3.141592654"),
+        ("5 s:* 2 =", "20"),
+        ("5 s:/ 2 =", "10"),
+        ("s:+ 3 s:) 4 ) + 1 =", "6"),
+        ("s:- 2 s:) 60 ) =", "X=1"),
+        ("s:0 1.5 ) =", "1.5"),
+        ("s:7 28 =", "299792458"),
+        ("10 s:8 01 =", "25.4"),
+        ("s:ans", "Menu"),
+        ("s:exp s:ans 2 =", "180"),
+        ("a:) sq - 4 s:calc 5 =", "2"),
+        ("s:mode 4 cos s:exp ) =", "-1"),
+        ("s:mode 6 2 2 =", "2.00"),
+        // ALPHA, and the memories.
+        ("7 s:rcl neg rcl neg + 1 =", "8"),
+        ("7 s:rcl neg a:neg + 1 =", "8"),
+        ("3 s:rcl dms 4 s:rcl hyp ac a:dms a:hyp =", "12"),
+        ("3 s:rcl sin 4 s:rcl cos 5 s:rcl tan ac a:sin a:cos a:tan =", "60"),
+        ("3 s:rcl sd ac a:sd =", "3"),
+        ("5 m+ 3 s:m+ ac a:m+ =", "2"),
+        ("1 a:int 2 = =", "2"),
+        ("2 a:) a:calc 6 s:calc 1 =", "3"),
+        // Clearing.
+        ("7 s:rcl neg s:9 2 = a:neg =", "0"),
+        ("s:mode 4 s:9 1 = sin 30 ) =", "0.5"),
+    ] {
+        let mut a = on(Page::Scientific);
+        tap(&mut a, seq);
+        if !result(&a).starts_with(want) || a.page != Page::Scientific {
+            wrong.push(format!("{seq}: {} not {want}", result(&a)));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    for (key, max) in [("s:. = ", 1.0), ("a:. 1 s:) 6 ) =", 6.0)] {
+        for _ in 0..20 {
+            let mut a = on(Page::Scientific);
+            tap(&mut a, key);
+            let v: f64 = result(&a).parse().unwrap();
+            assert!((0.0..=max).contains(&v) && (max == 1.0 || v >= 1.0 && v.fract() == 0.0));
+        }
+    }
+    for bad in ["a:. 6 s:) 1 ) =", "a:. 1.5 s:) 3 ) ="] {
+        let mut a = on(Page::Scientific);
+        tap(&mut a, bad);
+        assert!(matches!(a.calc.screen, Screen::Error(Er::Argument, _)), "{bad}");
+    }
+    for (seq, e) in [("1234 = eng", 3), ("1234 = eng eng", 0), ("1234 = s:eng", 6)] {
+        let mut a = on(Page::Scientific);
+        tap(&mut a, seq);
+        assert!(matches!(&a.calc.screen, Screen::Result(r) if r.form == Form::Eng(e)), "{seq}");
+    }
+    // INS puts what follows the cursor into the template.
+    let mut a = on(Page::Scientific);
+    tap(&mut a, "9 left s:del sqrt =");
+    assert_eq!(result(&a), "3");
+}
+
+#[test]
+fn keypad_changes_calculator() {
+    // Both ways to the other modes: MODE, and the menus over the digits.
+    for (seq, page) in [
+        ("mode 1", Page::Scientific),
+        ("mode 2", Page::Complex),
+        ("mode 3", Page::Stats),
+        ("mode 4", Page::Programmer),
+        ("mode 5", Page::Equation),
+        ("mode 6", Page::Matrix),
+        ("mode 7", Page::Table),
+        ("mode 8", Page::Vector),
+        ("s:1", Page::Stats),
+        ("s:2", Page::Complex),
+        ("s:3", Page::Programmer),
+        ("s:4", Page::Matrix),
+        ("s:5", Page::Vector),
+    ] {
+        let mut a = on(Page::Scientific);
+        tap(&mut a, seq);
+        assert_eq!((a.page, a.page.mode()), (page, Some(a.calc.mode)), "{seq}");
+        a.go(Page::Scientific);
+        tap(&mut a, "1 + 1 =");
+        assert_eq!(result(&a), "2");
+    }
+    let mut a = on(Page::Complex);
+    tap(&mut a, "eng sq =");
+    assert_eq!(result(&a), "-1");
+    tap(&mut a, "ac 3 + 4 eng s:2 3 = mode 1 1 =");
+    assert_eq!((a.page, result(&a)), (Page::Scientific, "1".into()));
+    let mut a = on(Page::Equation);
+    tap(&mut a, "3 1 = neg 5 = 6 = =");
+    assert_eq!(result(&a), "3");
+    let mut a = on(Page::Matrix);
+    tap(&mut a, "1 5 1 = 2 = 3 = 4 = ac s:4 7 s:4 3 ) =");
+    assert_eq!(result(&a), "-2");
+    // CLR, All also forgets the matrices, and goes back to the start.
+    tap(&mut a, "s:9 3 =");
+    assert_eq!(a.page, Page::Scientific);
+    assert!(a.calc.env.mats[0].is_none() && a.calc.history.is_empty());
+}
+
+#[test]
+fn keypad_menus_work_in_prompts() {
+    // CALC asks for x: hyperbolic functions, constants and AC stay in the prompt.
+    let mut a = on(Page::Scientific);
+    tap(&mut a, "a:) + 1 calc hyp 2 0 ) =");
+    assert_eq!(result(&a), "2");
+    tap(&mut a, "ac a:) calc s:7 28 =");
+    assert_eq!(result(&a), "299792458");
+    tap(&mut a, "ac a:) calc 4 hyp ac");
+    assert!(matches!(&a.calc.screen, Screen::Ask(q) if q.entry.root.len() == 1));
+    tap(&mut a, "= ");
+    assert_eq!(result(&a), "4");
+    tap(&mut a, "ac a:) calc hyp");
+    a.go(Page::Standard);
+    assert!(matches!(a.calc.screen, Screen::Edit));
+}
+
+#[test]
+fn off_and_on() {
+    for wake in [Nav::Enter, Nav::Escape] {
+        let mut a = on(Page::Scientific);
+        tap(&mut a, "5 s:ac 7 +");
+        assert!(matches!(a.calc.screen, Screen::Off));
+        tap(&mut a, "on 7 =");
+        assert_eq!(result(&a), "7");
+        tap(&mut a, "s:ac");
+        a.nav(wake, false);
+        tap(&mut a, "8 =");
+        assert_eq!(result(&a), "8");
     }
 }
 
@@ -415,6 +661,9 @@ fn themes_are_readable() {
         assert_eq!(THEMES.iter().filter(|t| t.id == own.id).count(), 1);
         for dark in [false, true] {
             let t = Theme::new(i, dark, 0);
+            for c in [t.shift, t.alpha, t.note] {
+                assert!((luma(c) - luma(t.panel)).abs() > 35.0, "{} {dark} {c:?}", own.name);
+            }
             for back in [t.panel, t.number, t.function] {
                 assert!((luma(t.text) - luma(back)).abs() > 55.0, "{} {dark}", own.name);
                 assert!((luma(t.dim) - luma(back)).abs() > 35.0, "{} {dark} dim", own.name);
@@ -670,13 +919,11 @@ fn settings_survive_a_restart() {
     for (o, v) in [(Opt::Look, 2), (Opt::Accent, 3), (Opt::Theme, 12), (Opt::Lang, 5), (Opt::Pin, 1), (Opt::Angle, 1), (Opt::Mark, 1), (Opt::Format, 2)] {
         a.click(Act::Set(o, v));
     }
-    a.click(Act::SciNotation);
     let mut b = App::new();
     b.load(&a.save());
     assert_eq!((b.page, b.look, b.accent, b.pinned), (Page::Convert(3), 2, 3, true));
     assert_eq!((b.theme, b.lang), (12, 5));
-    // The temporary notation toggle is not kept.
-    assert_eq!(b.calc.setup, voidcalc::calc::Setup { digits: a.sci.unwrap(), ..a.calc.setup });
+    assert_eq!(b.calc.setup, a.calc.setup);
     b.click(Act::Set(Opt::Clear, 0));
     assert_eq!(b.calc.setup.angle, voidcalc::num::Angle::Rad);
     b.click(Act::Set(Opt::Clear, 0));
@@ -692,7 +939,7 @@ fn settings_survive_a_restart() {
 /// Click everything on every page and in every panel, painting after each click.
 #[test]
 fn everything_can_be_clicked() {
-    let mut openers = vec![Act::None, Act::Drawer, Act::Side(false), Act::Side(true), Act::Second];
+    let mut openers = vec![Act::None, Act::Drawer, Act::Side(false), Act::Side(true), Act::Face(Key::Shift), Act::Face(Key::Alpha)];
     openers.extend(
         [Popup::Trig, Popup::Function, Popup::Variables, Popup::Constants, Popup::Conversions].map(Act::Open),
     );

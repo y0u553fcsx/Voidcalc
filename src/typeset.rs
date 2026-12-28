@@ -93,6 +93,8 @@ fn glyph(t: &Type, c: char, size: f32) -> Tb {
     match c {
         '∠' => line(&[(0.62, 0.68), (0.08, 0.0), (0.7, 0.0)], 0.78),
         '⌟' => line(&[(0.38, 0.42), (0.38, 0.0), (0.08, 0.0)], 0.48),
+        // The slots printed on template keys.
+        '▫' => line(&[(0.1, 0.02), (0.1, 0.62), (0.58, 0.62), (0.58, 0.02), (0.1, 0.02)], 0.68),
         // Combining bar and hat sit over the previous letter.
         '\u{304}' => line(&[(-0.47, 0.7), (-0.09, 0.7)], 0.0),
         '\u{302}' => line(&[(-0.45, 0.64), (-0.28, 0.78), (-0.11, 0.64)], 0.0),
@@ -521,6 +523,7 @@ pub fn token(t: T) -> String {
             F::Cbrt => "^{3}√(",
             F::Abs => "Abs(",
             F::Rnd => "Rnd(",
+            F::RanInt => "RanInt#(",
             F::Pol => "Pol(",
             F::Rec => "Rec(",
             F::Int => "∫(",

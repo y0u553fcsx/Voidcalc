@@ -235,12 +235,7 @@ impl Env {
                 Val::C(self.ans.clone())
             }
             Ex::I => Val::C(Cx::new(Num::int(0), Num::int(1))),
-            Ex::Ran => {
-                self.seed ^= self.seed << 13;
-                self.seed ^= self.seed >> 7;
-                self.seed ^= self.seed << 17;
-                Num::rat(Rat::new((self.seed >> 20) as i128 % 1000, 1000).unwrap()).into()
-            }
+            Ex::Ran => Num::rat(Rat::new(self.random() % 1000, 1000).unwrap()).into(),
             Ex::Mat(i) => Val::M(self.mats[*i as usize].clone().ok_or(Er::Dimension)?),
             Ex::Vct(i) => Val::V(self.vcts[*i as usize].clone().ok_or(Er::Dimension)?),
             Ex::Stat(s) => self.stats.get(*s)?.into(),
@@ -350,11 +345,27 @@ impl Env {
         })
     }
 
+    /// The next of a long run of random whole numbers.
+    fn random(&mut self) -> i128 {
+        self.seed ^= self.seed << 13;
+        self.seed ^= self.seed >> 7;
+        self.seed ^= self.seed << 17;
+        (self.seed >> 20) as i128
+    }
+
     fn function(&mut self, f: F, a: &[Ex]) -> Res<Val> {
         let u = self.angle;
         // Functions that take something other than one real number.
         match f {
             F::Pol | F::Rec => return Ok(self.polar_rect(f, a)?.0.into()),
+            F::RanInt => {
+                let ends = [self.real(&a[0])?.as_int(), self.real(&a[1])?.as_int()];
+                let [Some(from), Some(to)] = ends else { return Err(Er::Argument) };
+                if from >= to || from.abs().max(to.abs()) >= 10_000_000_000 {
+                    return Err(Er::Argument);
+                }
+                return Ok(Num::int(from + self.random() % (to - from + 1)).into());
+            }
             F::Int => return Ok(self.integral(a)?.into()),
             F::Diff => return Ok(self.derivative(a)?.into()),
             F::Sum => return Ok(self.summation(a)?.into()),

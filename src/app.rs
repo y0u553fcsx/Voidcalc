@@ -8,6 +8,7 @@ use crate::display::Hits;
 use crate::expr::{Node, K, T};
 use crate::graph::{Graph, FUNCTIONS};
 use crate::input;
+use crate::update::{self, Update};
 use crate::num::{Angle, Cx, Digits, Er, Num, Rat};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -110,6 +111,7 @@ pub enum Opt {
     Polar,
     Freq,
     Pin,
+    Updates,
     Clear,
 }
 
@@ -160,6 +162,8 @@ pub enum Act {
     Digit(char),
     Swap,
     Refresh,
+    CheckUpdate,
+    GetUpdate,
     DateMode(bool),
     Day(i64),
     Months(i32),
@@ -191,6 +195,10 @@ pub enum Nav {
 pub enum Effect {
     Fetch,
     Pin(bool),
+    /// Ask for the latest version.
+    Check,
+    /// Open the download page in the browser.
+    OpenDownload,
     Look,
 }
 
@@ -278,6 +286,11 @@ pub struct App {
     pub down: Act,
     /// Drawer, side panel, popup, settings.
     pub scroll: [Scroll; 4],
+    pub update: Update,
+    /// Look for a new version once a day.
+    pub auto_update: bool,
+    /// Unix time of the last successful check.
+    checked: u64,
     pub effects: Vec<Effect>,
     pub(crate) t: Option<Type>,
     pub(crate) hits: Hits,
@@ -326,6 +339,9 @@ impl App {
             hover: Act::None,
             down: Act::None,
             scroll: Default::default(),
+            update: Update::Unknown,
+            auto_update: true,
+            checked: 0,
             effects: vec![],
             t: Some(Type::new()),
             hits: vec![],
@@ -395,16 +411,40 @@ impl App {
         }
     }
     fn stale(&self) -> bool {
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs());
-        now.saturating_sub(self.rates.time) > 26 * 3600
+        now().saturating_sub(self.rates.time) > 26 * 3600
     }
     fn refresh(&mut self) {
         if self.fetch != Fetch::Busy {
             self.fetch = Fetch::Busy;
             self.effects.push(Effect::Fetch);
         }
+    }
+    /// Call once when the program starts, after `load`.
+    pub fn start(&mut self) {
+        // A clock set back must not stop the checks.
+        let due = now().abs_diff(self.checked) >= update::INTERVAL;
+        if self.auto_update && due {
+            self.check_update();
+        }
+    }
+    fn check_update(&mut self) {
+        if self.update != Update::Checking {
+            self.update = Update::Checking;
+            self.effects.push(Effect::Check);
+        }
+    }
+    /// The latest released version, or `None` when it could not be found out.
+    pub fn checked(&mut self, latest: Option<String>) {
+        self.update = match latest {
+            None => Update::Failed,
+            Some(v) => {
+                self.checked = now();
+                match update::newer(&v, update::VERSION) {
+                    true => Update::Ready(v),
+                    false => Update::Current,
+                }
+            }
+        };
     }
     pub fn fetched(&mut self, r: Option<Rates>) {
         self.fetch = if r.is_some() { Fetch::Idle } else { Fetch::Failed };
@@ -596,6 +636,8 @@ impl App {
                 }
             }
             Refresh => self.refresh(),
+            CheckUpdate => self.check_update(),
+            GetUpdate => self.effects.push(Effect::OpenDownload),
             DateMode(add) => self.dates.add = add,
             Day(n) => {
                 self.dates.from[self.choosing] = Date::from_number(n);
@@ -649,6 +691,7 @@ impl App {
                 self.pinned = v == 1;
                 self.effects.push(Effect::Pin(self.pinned));
             }
+            Opt::Updates => self.auto_update = v == 1,
             Opt::Clear if !self.sure => self.sure = true,
             Opt::Clear => {
                 self.sure = false;
@@ -1107,6 +1150,10 @@ impl App {
             Some(r) => format!("{}/{}", r.n, r.d),
             None => format!("{:e}", n.v),
         };
+        out += &format!("updates {}\nchecked {}\n", self.auto_update as u8, self.checked);
+        if let Update::Ready(v) = &self.update {
+            out += &format!("found {v}\n");
+        }
         for m in &self.memory {
             out += &format!("memory {} {}\n", num(&m.re), num(&m.im));
         }
@@ -1130,6 +1177,11 @@ impl App {
                     }
                 }
                 ["money", a, b] => self.conv.money = [a.to_string(), b.to_string()],
+                // Remembered between checks, until that version is installed.
+                ["found", v] if update::newer(v, update::VERSION) => {
+                    self.update = Update::Ready(v.to_string());
+                }
+                ["checked", v] => self.checked = v.parse().unwrap_or(0),
                 [k, v] => {
                     let Ok(n) = v.parse::<usize>() else { continue };
                     match *k {
@@ -1137,6 +1189,7 @@ impl App {
                         "look" => self.look = n.min(2) as u8,
                         "accent" => self.accent = n.min(ACCENTS.len() - 1),
                         "pin" => self.pinned = n == 1,
+                        "updates" => self.auto_update = n == 1,
                         _ => {}
                     }
                 }
@@ -1146,6 +1199,13 @@ impl App {
         self.go(page);
         self.after();
     }
+}
+
+/// Unix time in seconds.
+fn now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
 }
 
 /// The on-screen key for a calculator key, to light it up.

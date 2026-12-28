@@ -23,4 +23,5 @@ pub mod paint;
 pub mod stat;
 pub mod tables;
 pub mod typeset;
+pub mod update;
 pub mod view;

@@ -14,6 +14,7 @@ use crate::graph::{self, Graph, FUNCTIONS};
 use crate::num::{Angle, Digits};
 use crate::tables::{conversion_label, CONSTANTS};
 use crate::typeset::{row, text, var_name, Style};
+use crate::update::{Update, VERSION};
 use crate::view;
 
 /// The layout never gets smaller than this; tiny windows scale it down.
@@ -246,6 +247,9 @@ impl Painter<'_, '_> {
         let app = self.app;
         let c = self.button(rect(5.0, 5.0, 38.0, 34.0), Act::Drawer, Look::Flat, true);
         self.a.icon("menu", 24.0, 22.0, 17.0, c);
+        if matches!(app.update, Update::Ready(_)) {
+            self.a.dot(35.0, 13.0, 3.5, self.a.th.accent);
+        }
         let title = app.page.title();
         self.a.text(true, title, 18.0, 52.0, 28.5, c);
         let mut x = r.w - 43.0;
@@ -940,6 +944,9 @@ impl Painter<'_, '_> {
         self.a.fill(rect(r.x, y - 3.0, r.w, 1.0), 0.0, th.line, 1.0);
         let b = rect(r.x + 4.0, y + 1.0, r.w - 13.0, h + 2.0);
         self.entry(b, Page::Settings, "Settings", "settings", app.page == Page::Settings);
+        if matches!(app.update, Update::Ready(_)) {
+            self.a.right(true, "Update", 12.0, b.x + b.w - 12.0, b.mid().1 + 4.4, th.accent);
+        }
     }
     fn entry(&mut self, r: Rect, p: Page, s: &str, icon: &str, on: bool) {
         let th = self.a.th;
@@ -1222,13 +1229,33 @@ impl Painter<'_, '_> {
             ("Complex results", vec![("a+bi", set(Opt::Polar, 0)), ("r∠θ", set(Opt::Polar, 1))], s.polar as usize),
             ("Frequency column in statistics", vec![("Off", set(Opt::Freq, 0)), ("On", set(Opt::Freq, 1))], s.freq as usize),
         ]);
+        lines.push((
+            "Check for updates daily",
+            vec![("Off", set(Opt::Updates, 0)), ("On", set(Opt::Updates, 1))],
+            app.auto_update as usize,
+        ));
+        let (state, button, act) = match &app.update {
+            Update::Unknown => ("Updates come from GitHub".to_string(), "Check now", Act::CheckUpdate),
+            Update::Checking => ("Checking…".into(), "Check now", Act::CheckUpdate),
+            Update::Current => ("This is the latest version".into(), "Check now", Act::CheckUpdate),
+            Update::Failed => ("Could not check. Try again later.".into(), "Check now", Act::CheckUpdate),
+            Update::Ready(v) => (format!("Version {v} is available"), "Download", Act::GetUpdate),
+        };
         let h = 70.0;
-        self.thumb(r, 3, h * lines.len() as f32 + 150.0);
+        self.thumb(r, 3, h * lines.len() as f32 + 206.0);
         let at = self.scroll[3].at;
         self.inside(r, |p| {
             let w = (r.w - 22.0).min(460.0);
             let x = r.x + 8.0;
             let mut y = r.y + 2.0 - at;
+            let ready = act == Act::GetUpdate;
+            p.a.text(true, &format!("voidcalc {VERSION}"), 14.0, x, y + 18.0, th.text);
+            p.a.fit(false, &state, 12.5, x, y + 37.0, w - 110.0, if ready { th.accent } else { th.dim });
+            let b = rect(x + w - 100.0, y + 7.0, 100.0, 32.0);
+            let look = if ready { Look::Accent } else { Look::Function };
+            let c = p.button(b, act, look, app.update != Update::Checking);
+            p.a.center(false, button, 13.0, b, c);
+            y += 56.0;
             for (name, items, sel) in &lines {
                 p.a.text(false, name, 13.5, x, y + 15.0, th.text);
                 let b = rect(x, y + 23.0, w, 33.0);
@@ -1251,8 +1278,7 @@ impl Painter<'_, '_> {
             let c = p.button(b, Act::Set(Opt::Clear, 0), if app.sure { Look::Accent } else { Look::Function }, true);
             let s = if app.sure { "Click again to clear everything" } else { "Clear history, memory and settings" };
             p.a.center(false, s, 13.5, b, c);
-            let v = concat!("voidcalc ", env!("CARGO_PKG_VERSION"));
-            p.a.text(true, v, 13.5, x, y + 70.0, th.text);
+            p.a.text(true, &format!("voidcalc {VERSION}"), 13.5, x, y + 70.0, th.text);
             p.a.text(false, "Free and open source (MIT), by y0u553fcsx", 12.0, x, y + 89.0, th.dim);
             p.a.text(false, "github.com/y0u553fcsx/Voidcalc", 12.0, x, y + 106.0, th.dim);
         });

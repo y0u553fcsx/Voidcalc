@@ -130,6 +130,11 @@ fn main() {
         keys(a, "50");
     });
     shot("settings", Page::Settings, |_| {});
+    shot("update", Page::Settings, |a| a.checked(Some("9.0.0".into())));
+    shot("update-menu", Page::Scientific, |a| {
+        a.checked(Some("9.0.0".into()));
+        a.click(Act::Drawer);
+    });
     shot("light", Page::Scientific, |a| {
         a.look = 2;
         keys(a, sum);

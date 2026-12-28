@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use voidcalc::app::{Act, App, Effect, Nav};
 use voidcalc::art::app_icon;
 use voidcalc::convert::{Rates, RATES_URL};
+use voidcalc::update::{self, LATEST_API, LATEST_PAGE};
 use voidcalc::paint::{MIN, START};
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition};
@@ -17,6 +18,12 @@ use winit::event::{ElementState, MouseButton, MouseScrollDelta, StartCause, Touc
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy, OwnedDisplayHandle};
 use winit::keyboard::{Key as K, ModifiersState, NamedKey};
 use winit::window::{CursorIcon, Icon, Theme, Window, WindowId, WindowLevel};
+
+/// Answers from background downloads.
+enum Reply {
+    Rates(Option<Rates>),
+    Latest(Option<String>),
+}
 
 const BLINK: Duration = Duration::from_millis(530);
 /// The cursor stops blinking, and the program sleeps, this long after the last input.
@@ -31,7 +38,7 @@ struct View {
 struct Win {
     app: App,
     view: Option<View>,
-    proxy: EventLoopProxy<Option<Rates>>,
+    proxy: EventLoopProxy<Reply>,
     mouse: PhysicalPosition<f64>,
     /// Whether the pointer is over the window.
     inside: bool,
@@ -69,14 +76,14 @@ fn read(name: &str) -> Option<String> {
     std::fs::read_to_string(data_file(name)?).ok()
 }
 
-/// Download the exchange rates with the system's own `curl`, which Windows 10 and later,
+/// Download a small text with the system's own `curl`, which Windows 10 and later,
 /// macOS and most Linux systems include. That keeps a whole TLS library out of the program.
-fn download() -> Option<Rates> {
+fn download(url: &str) -> Option<String> {
     let mut c = Command::new(if cfg!(windows) { "curl.exe" } else { "curl" });
     if let (true, Some(root)) = (cfg!(windows), std::env::var_os("SystemRoot")) {
         c = Command::new(PathBuf::from(root).join("System32").join("curl.exe"));
     }
-    c.args(["-sSf", "--proto", "=https", "--max-time", "15", "--max-filesize", "200000", RATES_URL]);
+    c.args(["-sSf", "--proto", "=https", "--max-time", "15", "--max-filesize", "200000", url]);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -84,10 +91,25 @@ fn download() -> Option<Rates> {
         c.creation_flags(CREATE_NO_WINDOW);
     }
     let out = c.output().ok().filter(|o| o.status.success())?;
-    let text = String::from_utf8(out.stdout).ok()?;
+    String::from_utf8(out.stdout).ok()
+}
+fn rates() -> Option<Rates> {
+    let text = download(RATES_URL)?;
     let rates = Rates::parse(&text)?;
     write("rates.json", &text);
     Some(rates)
+}
+
+/// Show the download page in the user's browser.
+fn open_download() {
+    let mut c = if cfg!(windows) {
+        let mut c = Command::new("rundll32.exe");
+        c.arg("url.dll,FileProtocolHandler");
+        c
+    } else {
+        Command::new("xdg-open")
+    };
+    let _ = c.arg(LATEST_PAGE).spawn();
 }
 
 impl Win {
@@ -114,9 +136,17 @@ impl Win {
                 Effect::Fetch => {
                     let proxy = self.proxy.clone();
                     std::thread::spawn(move || {
-                        let _ = proxy.send_event(download());
+                        let _ = proxy.send_event(Reply::Rates(rates()));
                     });
                 }
+                Effect::Check => {
+                    let proxy = self.proxy.clone();
+                    std::thread::spawn(move || {
+                        let latest = download(LATEST_API).and_then(|s| update::parse(&s));
+                        let _ = proxy.send_event(Reply::Latest(latest));
+                    });
+                }
+                Effect::OpenDownload => open_download(),
                 Effect::Pin(on) => {
                     v.window.set_window_level(if on { WindowLevel::AlwaysOnTop } else { WindowLevel::Normal });
                 }
@@ -281,7 +311,7 @@ impl Win {
     }
 }
 
-impl ApplicationHandler<Option<Rates>> for Win {
+impl ApplicationHandler<Reply> for Win {
     fn resumed(&mut self, el: &ActiveEventLoop) {
         if self.view.is_some() {
             return;
@@ -328,8 +358,11 @@ impl ApplicationHandler<Option<Rates>> for Win {
         window.focus_window();
     }
 
-    fn user_event(&mut self, _: &ActiveEventLoop, rates: Option<Rates>) {
-        self.app.fetched(rates);
+    fn user_event(&mut self, _: &ActiveEventLoop, reply: Reply) {
+        match reply {
+            Reply::Rates(r) => self.app.fetched(r),
+            Reply::Latest(v) => self.app.checked(v),
+        }
         self.redraw();
     }
 
@@ -418,6 +451,7 @@ fn main() {
     if let Some(s) = read("state.txt") {
         app.load(&s);
     }
+    app.start();
     let run = EventLoop::with_user_event().build().and_then(|el| {
         let mut win = Win {
             app,

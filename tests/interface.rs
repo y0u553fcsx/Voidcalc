@@ -6,6 +6,7 @@ use voidcalc::convert::{self, Rates, CATEGORIES};
 use voidcalc::date::{self, Date};
 use voidcalc::expr::{F, K, T};
 use voidcalc::input;
+use voidcalc::update::{self, Update, VERSION};
 
 fn typed(s: &str) -> Calc {
     let mut c = Calc::new();
@@ -340,6 +341,58 @@ fn currency() {
     for bad in ["", "{}", "<html>", r#"{"result":"error"}"#, r#"{"result":"success","rates":{"USD":1"#] {
         assert!(Rates::parse(bad).is_none());
     }
+}
+
+#[test]
+fn updates() {
+    for (a, b, want) in [
+        ("0.3.0", "0.2.9", true),
+        ("0.10.0", "0.9.0", true),
+        ("1.0.0", "0.99.99", true),
+        ("0.3.0", "0.3.0", false),
+        ("0.2.0", "0.3.0", false),
+        ("junk", "0.3.0", false),
+        ("1.0.0-beta", "0.3.0", false),
+    ] {
+        assert_eq!(update::newer(a, b), want, "{a} {b}");
+    }
+    assert_eq!(update::parse(r#"{"id":1,"tag_name": "v1.2.3","name":"x"}"#).as_deref(), Some("1.2.3"));
+    for bad in ["", "{}", r#"{"tag_name":"v1"}"#, r#"{"tag_name":"v1.2.3"#, r#"{"tag_name":"+1.2.3"}"#] {
+        assert_eq!(update::parse(bad), None, "{bad}");
+    }
+    // Checks when it starts, then not again that day.
+    let mut a = App::new();
+    a.start();
+    assert_eq!(a.effects, [Effect::Check]);
+    a.checked(Some(VERSION.into()));
+    assert_eq!(a.update, Update::Current);
+    let mut b = App::new();
+    b.load(&a.save());
+    b.start();
+    assert!(b.effects.is_empty());
+    // A failed check is tried again at the next start.
+    let mut a = App::new();
+    a.checked(None);
+    let mut b = App::new();
+    b.load(&a.save());
+    b.start();
+    assert_eq!(b.effects, [Effect::Check]);
+    // A found version is remembered, and the button opens the download page.
+    b.checked(Some("99.0.0".into()));
+    let mut c = App::new();
+    c.load(&b.save());
+    assert_eq!(c.update, Update::Ready("99.0.0".into()));
+    c.click(Act::GetUpdate);
+    assert_eq!(c.effects, [Effect::OpenDownload]);
+    // Switched off, it only checks when asked.
+    let mut a = App::new();
+    a.click(Act::Set(Opt::Updates, 0));
+    let mut b = App::new();
+    b.load(&a.save());
+    b.start();
+    assert!(b.effects.is_empty());
+    b.click(Act::CheckUpdate);
+    assert_eq!(b.effects, [Effect::Check]);
 }
 
 #[test]

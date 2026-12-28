@@ -27,7 +27,7 @@ Made by [@y0u553fcsx](https://github.com/y0u553fcsx)
 
 voidcalc looks and works like the Windows calculator, with the functions of an fx-991ES scientific calculator inside. Start with the simple calculator and switch to scientific with one click; the calculation carries over. Expressions appear the way you write them on paper, and scientific results stay exact: `1÷√2` gives `√2/2`, not `0.7071`.
 
-It is one executable of about 1.8 MB, written in Rust. There is nothing to install, and it uses no CPU while idle. It goes online for one thing only: downloading exchange rates when you open the currency converter.
+It is one executable of about 1.8 MB, written in Rust. There is nothing to install, and it uses no CPU while idle. It goes online for two things only: checking GitHub for a new version once a day, which you can switch off in Settings, and downloading exchange rates when you open the currency converter.
 
 ## Features
 
@@ -46,6 +46,7 @@ It is one executable of about 1.8 MB, written in Rust. There is nothing to insta
 
 - **Converters** for currency, volume, length, weight, temperature, energy, area, speed, time, power, data, pressure, angle and fuel use.
 - **History and memory**, beside the keys when the window is wide.
+- **Update check** that tells you when a new version is out and opens the download page.
 - **Settings** for dark or light appearance, accent color, angle unit, number format, decimal mark and keeping the window on top.
 
 <div align="center">

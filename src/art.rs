@@ -27,13 +27,9 @@ pub struct Theme {
     pub text: Rgb,
     pub dim: Rgb,
     pub faint: Rgb,
-    /// What is switched on.
+    /// What is switched on. Nothing else is coloured.
     pub accent: Rgb,
     pub on_accent: Rgb,
-    /// What SHIFT and ALPHA do, and the other notes above the scientific keys.
-    pub shift: Rgb,
-    pub alpha: Rgb,
-    pub note: Rgb,
 }
 
 /// Accent colours to use instead of the theme's own, for dark and light.
@@ -60,7 +56,7 @@ fn luma(c: Rgb) -> f32 {
 impl Theme {
     pub fn new(theme: usize, dark: bool, accent: usize) -> Theme {
         let t = &THEMES[theme.min(THEMES.len() - 1)];
-        let [back, panel, text, body, faint, own, alpha, note, shift] = if dark { t.dark } else { t.light }.map(hex);
+        let [back, panel, text, body, faint, own, ..] = if dark { t.dark } else { t.light }.map(hex);
         let accent = match ACCENTS.get(accent) {
             Some(a) if accent > 0 => [a.1, a.0][dark as usize],
             _ => own,
@@ -80,9 +76,6 @@ impl Theme {
             faint,
             accent,
             on_accent: if luma(accent) > 0.6 { [16; 3] } else { [255; 3] },
-            shift,
-            alpha,
-            note,
         }
     }
 }

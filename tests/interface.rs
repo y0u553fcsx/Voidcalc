@@ -661,9 +661,8 @@ fn themes_are_readable() {
         assert_eq!(THEMES.iter().filter(|t| t.id == own.id).count(), 1);
         for dark in [false, true] {
             let t = Theme::new(i, dark, 0);
-            for c in [t.shift, t.alpha, t.note] {
-                assert!((luma(c) - luma(t.panel)).abs() > 35.0, "{} {dark} {c:?}", own.name);
-            }
+            // The notes above the scientific keys.
+            assert!((luma(t.faint) - luma(t.panel)).abs() > 35.0, "{} {dark} faint", own.name);
             for back in [t.panel, t.number, t.function] {
                 assert!((luma(t.text) - luma(back)).abs() > 55.0, "{} {dark}", own.name);
                 assert!((luma(t.dim) - luma(back)).abs() > 35.0, "{} {dark} dim", own.name);

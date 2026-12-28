@@ -1,6 +1,6 @@
 [package]
 name = "voidcalc"
-version = "0.4.0"
+version = "0.4.1"
 edition = "2021"
 authors = ["Youssef (y0u553fcsx)"]
 description = "A modern, fast calculator, from simple to fx-991ES-style scientific, built with Rust."

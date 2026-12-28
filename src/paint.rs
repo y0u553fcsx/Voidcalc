@@ -511,8 +511,8 @@ impl Painter<'_, '_> {
         let m = calc.env.var('M');
         let mut x = r.x;
         for (s, c, on) in [
-            ("S", th.shift, calc.shift),
-            ("A", th.alpha, calc.alpha),
+            ("S", th.text, calc.shift),
+            ("A", th.text, calc.alpha),
             ("STO", th.text, calc.sto),
             ("RCL", th.text, calc.rcl),
             ("M", th.dim, !m.re.is_zero() || !m.im.is_zero()),
@@ -619,7 +619,6 @@ impl Painter<'_, '_> {
         for (i, key) in large.iter().enumerate() {
             let look = match key.1 {
                 Key::N(_) | Key::Dot => Number,
-                Key::Del | Key::Ac => Accent,
                 Key::Eq => Primary,
                 _ => Function,
             };
@@ -633,19 +632,8 @@ impl Painter<'_, '_> {
         let (sh, al) = (self.app.calc.shift, self.app.calc.alpha);
         let head = (r.h * 0.31).clamp(8.0, 17.0);
         let b = rect(r.x, r.y + head, r.w, r.h - head);
-        let mut c = self.button(b, Act::Face(key), look, true);
-        let own = match key {
-            Key::Shift => Some((th.shift, sh)),
-            Key::Alpha => Some((th.alpha, al)),
-            _ => None,
-        };
-        if let Some((colour, on)) = own {
-            c = colour;
-            if on {
-                self.a.fill(b, 7.0f32.min(b.h / 4.0), colour, 1.0);
-                c = th.panel;
-            }
-        }
+        let held = key == Key::Shift && sh || key == Key::Alpha && al;
+        let c = self.button(b, Act::Face(key), if held { Look::Accent } else { look }, true);
         let wide = s.chars().count() > 1 && !s.contains(['^', '_', '#']);
         let size = (b.h * if wide { 0.46 } else { 0.56 }).min(b.w * 0.34).clamp(9.0, 26.0);
         if look == Look::Number {
@@ -654,12 +642,16 @@ impl Painter<'_, '_> {
             self.label(s, size, b, c);
         }
 
-        // Pressing SHIFT or ALPHA leaves only its own notes bright.
-        let fade = |c, on| if on { c } else { mix(c, th.panel, 0.65) };
+        // Pressing SHIFT or ALPHA brings out its own notes and holds back the others.
+        let ink = |plain, own, other| match (own, other) {
+            (true, _) => th.text,
+            (_, true) => mix(th.dim, th.panel, 0.65),
+            _ => plain,
+        };
         let notes: Vec<_> = [
-            (shift, fade(th.shift, !al)),
-            (alpha, fade(th.alpha, !sh)),
-            (note, fade(th.note, !sh && !al)),
+            (shift, ink(th.dim, sh, al)),
+            (alpha, ink(th.faint, al, sh)),
+            (note, ink(th.faint, false, sh || al)),
         ]
         .into_iter()
         .filter(|n| !n.0.is_empty())

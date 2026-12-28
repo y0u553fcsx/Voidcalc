@@ -175,6 +175,10 @@ fn main() {
             keys(a, sum);
         });
     }
+    shot("accent", Page::Scientific, |a| {
+        a.accent = 1;
+        a.click(Act::Face(Key::Shift));
+    });
     shot("light", Page::Scientific, |a| {
         a.look = 2;
         keys(a, sum);

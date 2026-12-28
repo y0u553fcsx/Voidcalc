@@ -65,6 +65,10 @@ fn map(lang: usize) -> &'static Map {
 pub fn t(s: &'static str) -> &'static str {
     map(get()).get(s).copied().unwrap_or(s)
 }
+/// The translation of a text that may not have one.
+pub fn find(s: &str) -> &str {
+    map(get()).get(s).copied().unwrap_or(s)
+}
 /// `t` with the placeholders filled in.
 pub fn tf(s: &'static str, with: &[(&str, &str)]) -> String {
     let mut out = t(s).to_string();

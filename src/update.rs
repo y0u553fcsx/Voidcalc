@@ -15,6 +15,11 @@ pub enum Update {
     Failed,
     /// A newer version, such as `1.2.0`.
     Ready(String),
+    /// Percent downloaded.
+    Downloading(u8),
+    /// The setup file is about to run.
+    Installing,
+    DownloadFailed(String),
 }
 
 fn numbers(v: &str) -> Option<[u32; 3]> {
@@ -29,6 +34,22 @@ fn numbers(v: &str) -> Option<[u32; 3]> {
 
 pub fn newer(v: &str, than: &str) -> bool {
     matches!((numbers(v), numbers(than)), (Some(a), Some(b)) if a > b)
+}
+
+/// Where the files of a version are.
+pub fn files(v: &str) -> String {
+    format!("https://github.com/y0u553fcsx/Voidcalc/releases/download/v{v}/")
+}
+pub fn setup_name(v: &str) -> String {
+    format!("voidcalc-{v}-setup.exe")
+}
+/// The SHA-256 that a release's `SHA256SUMS.txt` gives for a file.
+pub fn checksum(sums: &str, file: &str) -> Option<String> {
+    sums.lines().find_map(|l| {
+        let (hash, name) = l.trim().split_once(char::is_whitespace)?;
+        let whole = hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit());
+        (whole && name.trim_start_matches([' ', '*']) == file).then(|| hash.to_ascii_lowercase())
+    })
 }
 
 /// The version in GitHub's description of the latest release.

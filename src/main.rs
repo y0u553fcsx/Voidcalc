@@ -10,8 +10,11 @@ use std::time::{Duration, Instant};
 use voidcalc::app::{Act, App, Effect, Nav};
 use voidcalc::art::app_icon;
 use voidcalc::convert::{Rates, RATES_URL};
-use voidcalc::lang::LANGS;
-use voidcalc::update::{self, LATEST_API, LATEST_PAGE};
+use voidcalc::lang::{self, LANGS};
+#[cfg(windows)]
+use voidcalc::install::{self, Mode};
+use voidcalc::setup::{self, Do, Event, Phase, Setup};
+use voidcalc::update::{self, Update, LATEST_API, LATEST_PAGE};
 use voidcalc::paint::{MIN, START};
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition};
@@ -24,6 +27,10 @@ use winit::window::{CursorIcon, Icon, ResizeDirection, Theme, Window, WindowAttr
 enum Reply {
     Rates(Option<Rates>),
     Latest(Option<String>),
+    /// How far a download of a new version is, or that it is running or failed.
+    Update(Update),
+    Setup(Event),
+    Folder(PathBuf),
 }
 
 const BLINK: Duration = Duration::from_millis(530);
@@ -86,19 +93,23 @@ fn read(name: &str) -> Option<String> {
 
 /// Download a small text with the system's own `curl`, which Windows 10 and later,
 /// macOS and most Linux systems include. That keeps a whole TLS library out of the program.
-fn download(url: &str) -> Option<String> {
+fn curl() -> Command {
     let mut c = Command::new(if cfg!(windows) { "curl.exe" } else { "curl" });
     if let (true, Some(root)) = (cfg!(windows), std::env::var_os("SystemRoot")) {
         c = Command::new(PathBuf::from(root).join("System32").join("curl.exe"));
     }
-    c.args(["-sSf", "--proto", "=https", "--max-time", "15", "--max-filesize", "200000", url]);
+    c.args(["-sSfL", "--proto", "=https", "--proto-redir", "=https"]);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         c.creation_flags(CREATE_NO_WINDOW);
     }
-    let out = c.output().ok().filter(|o| o.status.success())?;
+    c
+}
+fn download(url: &str) -> Option<String> {
+    let out = curl().args(["--max-time", "15", "--max-filesize", "200000", url]).output().ok()?;
+    let out = Some(out).filter(|o| o.status.success())?;
     String::from_utf8(out.stdout).ok()
 }
 fn rates() -> Option<Rates> {
@@ -107,6 +118,76 @@ fn rates() -> Option<Rates> {
     write("rates.json", &text);
     Some(rates)
 }
+
+/// Download the setup file of version `v`, compare it with its published checksum and run it.
+/// It closes this window, replaces the program and opens it again.
+#[cfg(windows)]
+fn install_update(v: &str, report: &dyn Fn(Update)) -> Option<()> {
+    let name = update::setup_name(v);
+    let from = update::files(v);
+    let want = update::checksum(&download(&(from.clone() + "SHA256SUMS.txt"))?, &name)?;
+    let dir = install::update_folder();
+    std::fs::create_dir_all(&dir).ok()?;
+    let (file, head) = (dir.join(&name), dir.join("headers.txt"));
+    let _ = std::fs::remove_file(&file);
+    let mut c = curl();
+    c.args(["--max-time", "600", "--max-filesize", "100000000", "--dump-header"]).arg(&head);
+    let mut c = c.arg("-o").arg(&file).arg(from + &name).spawn().ok()?;
+    let done = loop {
+        if let Some(status) = c.try_wait().ok()? {
+            break status;
+        }
+        // The last length is the file's, after those of the redirects.
+        let head = std::fs::read_to_string(&head).unwrap_or_default().to_lowercase();
+        let total = head.lines().rev().find_map(|l| l.strip_prefix("content-length:")?.trim().parse::<u64>().ok());
+        if let (Some(total @ 1..), Ok(m)) = (total, std::fs::metadata(&file)) {
+            report(Update::Downloading((m.len() * 100 / total).min(100) as u8));
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    };
+    if !done.success() || install::sha256(&file)? != want {
+        let _ = std::fs::remove_file(&file);
+        return None;
+    }
+    report(Update::Installing);
+    Command::new(&file).arg("--update").current_dir(std::env::temp_dir()).spawn().ok().map(|_| ())
+}
+#[cfg(not(windows))]
+fn install_update(_: &str, _: &dyn Fn(Update)) -> Option<()> {
+    None
+}
+
+/// Install or remove, reporting on the way.
+#[cfg(windows)]
+fn work(s: &Setup, send: &dyn Fn(Event)) {
+    let root = PathBuf::from(&s.root);
+    if s.root.is_empty() {
+        send(Event::Failed("Windows didn't say where programs go.".into()));
+    } else if s.removing {
+        let data = data_file("state.txt").and_then(|f| f.parent().map(PathBuf::from));
+        install::uninstall(&root, data.as_deref().filter(|_| s.purge), send);
+    } else {
+        install::install(&root, s.desktop, send);
+    }
+}
+#[cfg(not(windows))]
+fn work(_: &Setup, _: &dyn Fn(Event)) {}
+
+#[cfg(windows)]
+fn choose_folder(w: &Window, title: &str, proxy: EventLoopProxy<Reply>) {
+    let dialog = rfd::FileDialog::new().set_title(title).set_parent(w);
+    std::thread::spawn(move || {
+        if let Some(mut dir) = dialog.pick_folder() {
+            // Its own folder inside the chosen one, unless that already is one.
+            if !dir.file_name().is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case("voidcalc")) {
+                dir.push("voidcalc");
+            }
+            let _ = proxy.send_event(Reply::Folder(dir));
+        }
+    });
+}
+#[cfg(not(windows))]
+fn choose_folder(_: &Window, _: &str, _: EventLoopProxy<Reply>) {}
 
 /// Show the download page in the user's browser.
 fn open_download() {
@@ -148,6 +229,19 @@ fn frameless(a: WindowAttributes) -> WindowAttributes {
 }
 
 impl Win {
+    /// Leave if the window was closed. Call from an event: `about_to_wait` would sleep once more.
+    fn leave(&mut self, el: &ActiveEventLoop) {
+        if !self.quit {
+            return;
+        }
+        match &self.app.setup {
+            None => write("state.txt", &self.app.save()),
+            #[cfg(windows)]
+            Some(s) if s.removing => install::delete_self_later(),
+            Some(_) => {}
+        }
+        el.exit();
+    }
     fn redraw(&self) {
         if let Some(v) = &self.view {
             v.window.request_redraw();
@@ -182,6 +276,37 @@ impl Win {
                     });
                 }
                 Effect::OpenDownload => open_download(),
+                Effect::Install(version) => {
+                    let proxy = self.proxy.clone();
+                    std::thread::spawn(move || {
+                        let report = |u| {
+                            let _ = proxy.send_event(Reply::Update(u));
+                        };
+                        if install_update(&version, &report).is_none() {
+                            report(Update::DownloadFailed(version));
+                        }
+                    });
+                }
+                Effect::Setup(what) => {
+                    let Some(s) = self.app.setup.clone() else { continue };
+                    let proxy = self.proxy.clone();
+                    match what {
+                        Do::Start => {
+                            std::thread::spawn(move || {
+                                work(&s, &|e| {
+                                    let _ = proxy.send_event(Reply::Setup(e));
+                                });
+                            });
+                        }
+                        Do::Folder => choose_folder(&v.window, lang::t("Install voidcalc in"), proxy),
+                        Do::Launch => {
+                            #[cfg(windows)]
+                            install::launch(std::path::Path::new(&s.root));
+                            self.quit = true;
+                        }
+                        Do::Desktop | Do::Purge => {}
+                    }
+                }
                 Effect::Min => v.window.set_minimized(true),
                 Effect::Max => v.window.set_maximized(!v.window.is_maximized()),
                 Effect::Close => self.quit = true,
@@ -426,11 +551,16 @@ impl ApplicationHandler<Reply> for Win {
             2 => Some(Theme::Light),
             _ => None,
         };
-        let level = if self.app.pinned { WindowLevel::AlwaysOnTop } else { WindowLevel::Normal };
+        let (title, start, min) = match &self.app.setup {
+            Some(s) if s.removing => ("Remove voidcalc", setup::SIZE, setup::SIZE),
+            Some(_) => ("voidcalc setup", setup::SIZE, setup::SIZE),
+            None => ("voidcalc", START, MIN),
+        };
+        let level = if self.app.pinned && self.app.setup.is_none() { WindowLevel::AlwaysOnTop } else { WindowLevel::Normal };
         let attrs = Window::default_attributes()
-            .with_title("voidcalc")
-            .with_inner_size(LogicalSize::new(START.0 as f64, (START.1 as f64).min(room.max(MIN.1 as f64))))
-            .with_min_inner_size(LogicalSize::new(MIN.0 as f64, MIN.1 as f64))
+            .with_title(title)
+            .with_inner_size(LogicalSize::new(start.0 as f64, (start.1 as f64).min(room.max(min.1 as f64))))
+            .with_min_inner_size(LogicalSize::new(min.0 as f64, min.1 as f64))
             .with_theme(theme)
             .with_window_level(level)
             .with_window_icon(Icon::from_rgba(art.data().to_vec(), 64, 64).ok())
@@ -459,11 +589,27 @@ impl ApplicationHandler<Reply> for Win {
         window.focus_window();
     }
 
-    fn user_event(&mut self, _: &ActiveEventLoop, reply: Reply) {
+    fn user_event(&mut self, el: &ActiveEventLoop, reply: Reply) {
         match reply {
             Reply::Rates(r) => self.app.fetched(r),
             Reply::Latest(v) => self.app.checked(v),
+            Reply::Update(u) => self.app.update = u,
+            Reply::Setup(e) => {
+                if let Some(s) = &mut self.app.setup {
+                    s.hear(e);
+                    if s.auto && s.phase == Phase::Done {
+                        self.app.click(Act::Setup(Do::Launch));
+                        self.effects();
+                    }
+                }
+            }
+            Reply::Folder(dir) => {
+                if let Some(s) = &mut self.app.setup {
+                    s.root = dir.display().to_string();
+                }
+            }
         }
+        self.leave(el);
         self.redraw();
     }
 
@@ -497,7 +643,8 @@ impl ApplicationHandler<Reply> for Win {
     fn window_event(&mut self, el: &ActiveEventLoop, _: WindowId, e: WindowEvent) {
         match e {
             WindowEvent::CloseRequested => {
-                self.quit = true;
+                self.app.click(Act::Close);
+                self.effects();
             }
             WindowEvent::RedrawRequested => self.paint(),
             WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => self.redraw(),
@@ -540,15 +687,50 @@ impl ApplicationHandler<Reply> for Win {
             }
             _ => {}
         }
-        // Here and not in `about_to_wait`, which would sleep once more before leaving.
-        if self.quit {
-            write("state.txt", &self.app.save());
-            el.exit();
-        }
+        self.leave(el);
     }
 }
 
+/// What the arguments and the file itself ask for, or `None` when there is nothing left to do.
+#[cfg(windows)]
+fn begin() -> Option<Option<Setup>> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let is_setup = std::env::current_exe().ok().and_then(|exe| install::app_len(&exe)).is_some();
+    let earlier = install::installed().is_some();
+    let new = |removing, root: Option<PathBuf>| Setup {
+        removing,
+        update: !removing && earlier,
+        auto: !removing && earlier && args.iter().any(|a| a == "--update"),
+        // An update keeps what was chosen before.
+        desktop: !earlier || install::has_desktop_shortcut(),
+        purge: false,
+        root: root.map(|r| r.display().to_string()).unwrap_or_default(),
+        phase: Phase::Ready,
+    };
+    match install::mode(&args, is_setup) {
+        Mode::Quiet => install::run_quiet(),
+        Mode::Install => Some(Some(new(false, install::default_root()))),
+        Mode::Uninstall(root) => {
+            let root = root.or_else(install::installed);
+            if root.as_deref().is_some_and(install::hop_out_of) {
+                return None;
+            }
+            Some(Some(new(true, root)))
+        }
+        Mode::App => {
+            // What an earlier update left behind.
+            let _ = std::fs::remove_dir_all(install::update_folder());
+            Some(None)
+        }
+    }
+}
+#[cfg(not(windows))]
+fn begin() -> Option<Option<Setup>> {
+    Some(None)
+}
+
 fn main() {
+    let Some(setup) = begin() else { return };
     let mut app = App::new();
     if let Some(r) = read("rates.json").and_then(|s| Rates::parse(&s)) {
         app.set_rates(r);
@@ -557,7 +739,17 @@ fn main() {
         app.load(&s);
     }
     app.system_lang = system_language();
-    app.start();
+    app.setup = setup;
+    if app.setup.as_ref().is_some_and(|s| s.auto) {
+        app.click(Act::Setup(Do::Start));
+    } else if app.setup.is_none() {
+        #[cfg(windows)]
+        if install::is_installed_copy() {
+            app.can_install = true;
+            install::identify();
+        }
+        app.start();
+    }
     let run = EventLoop::with_user_event().build().and_then(|el| {
         let mut win = Win {
             app,

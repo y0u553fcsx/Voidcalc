@@ -9,6 +9,7 @@ use voidcalc::input;
 use voidcalc::art::{Theme, Type};
 use voidcalc::lang::{self, LANGS};
 use voidcalc::settings;
+use voidcalc::setup::{Do, Event, Phase, Setup};
 use voidcalc::tables::CONSTANTS;
 use voidcalc::themes::THEMES;
 use voidcalc::update::{self, Update, VERSION};
@@ -461,6 +462,122 @@ fn settings_page() {
     }
 }
 
+fn setup(removing: bool, phase: Phase) -> App {
+    let mut a = App::new();
+    a.setup = Some(Setup {
+        removing,
+        update: false,
+        auto: false,
+        desktop: true,
+        purge: false,
+        root: r"C:\Users\somebody with a long name\AppData\Local\Programs\and one more folder\voidcalc".into(),
+        phase,
+    });
+    a
+}
+
+#[test]
+fn setup_window() {
+    // Every screen in every language, with nothing but its own buttons.
+    for i in 0..LANGS.len() {
+        for removing in [false, true] {
+            for phase in [Phase::Ready, Phase::Working("Copying voidcalc…", 0.5), Phase::Done, Phase::Failed("?".into())] {
+                let mut a = setup(removing, phase);
+                a.lang = i as u8 + 1;
+                a.paint(true, 640, 470, 1.0).unwrap();
+                for (x, y, act) in a.spots() {
+                    assert!((0.0..640.0).contains(&x) && (0.0..470.0).contains(&y));
+                    let own = [Act::None, Act::Caption, Act::Min, Act::Max, Act::Close].contains(&act);
+                    assert!(own || matches!(act, Act::Setup(_)), "{act:?}");
+                }
+            }
+        }
+    }
+    let mut a = setup(false, Phase::Ready);
+    for c in "1+1=, ".chars() {
+        a.typed(c);
+        a.ctrl(c);
+        a.alt(c);
+    }
+    assert!(a.effects.is_empty() && a.page == Page::Scientific);
+    a.click(Act::Setup(Do::Desktop));
+    assert!(!a.setup.as_ref().unwrap().desktop && a.effects.is_empty());
+    a.nav(Nav::Enter, false);
+    // Neither closing nor starting again while it works.
+    a.nav(Nav::Enter, false);
+    a.nav(Nav::Escape, false);
+    a.click(Act::Setup(Do::Start));
+    assert_eq!(a.effects, [Effect::Setup(Do::Start)]);
+    a.effects.clear();
+    a.setup.as_mut().unwrap().hear(Event::Done);
+    a.nav(Nav::Enter, false);
+    assert_eq!(a.effects, [Effect::Setup(Do::Launch)]);
+    // Enter alone never removes anything.
+    let mut a = setup(true, Phase::Ready);
+    a.nav(Nav::Enter, false);
+    assert!(a.effects.is_empty());
+}
+
+#[test]
+fn update_in_place() {
+    let hash = "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD";
+    let sums = format!("{hash}  voidcalc-0.10.2-portable.zip\r\n{hash} *voidcalc-0.10.2-setup.exe\r\n");
+    let name = update::setup_name("0.10.2");
+    assert_eq!(update::checksum(&sums, &name), Some(hash.to_lowercase()));
+    assert_eq!(update::checksum(&sums, "voidcalc-0.10.3-setup.exe"), None);
+    assert_eq!(update::checksum("abc  voidcalc-0.10.2-setup.exe", &name), None);
+    // Only the installed copy replaces itself.
+    for can in [false, true] {
+        let mut a = on(Page::Settings);
+        a.tab = 3;
+        a.can_install = can;
+        a.checked(Some("99.0.0".into()));
+        a.click(Act::GetUpdate);
+        let want = if can { Effect::Install("99.0.0".into()) } else { Effect::OpenDownload };
+        assert_eq!(a.effects, [want]);
+        // Not twice at once.
+        a.click(Act::CheckUpdate);
+        a.effects.clear();
+        for u in [Update::Downloading(7), Update::Installing, Update::DownloadFailed("99.0.0".into())] {
+            a.update = u;
+            a.paint(true, 384, 728, 1.0).unwrap();
+        }
+        a.click(Act::GetUpdate);
+        assert_eq!(a.effects.len(), 1);
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn setup_file() {
+    use voidcalc::install::*;
+    let args = |s: &str| s.split_whitespace().map(String::from).collect::<Vec<_>>();
+    assert_eq!(mode(&args(""), false), Mode::App);
+    assert_eq!(mode(&args("--update"), true), Mode::Install);
+    assert_eq!(mode(&args("--uninstall"), false), Mode::Uninstall(None));
+    assert_eq!(mode(&args(r"--uninstall --root C:\v"), false), Mode::Uninstall(Some(r"C:\v".into())));
+    assert_eq!(mode(&args(r"--uninstall --quiet --root C:\v"), false), Mode::Quiet);
+    // The app comes out of the setup file as it went in.
+    let dir = std::env::temp_dir().join(format!("voidcalc-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let app: Vec<u8> = (0..700_000u32).map(|i| (i % 251) as u8).collect();
+    let mut file = app.clone();
+    file.extend_from_slice(MAGIC);
+    file.extend_from_slice(&(app.len() as u64).to_le_bytes());
+    let (src, dest) = (dir.join("setup.exe"), dir.join("voidcalc.exe"));
+    std::fs::write(&src, &file).unwrap();
+    std::fs::write(&dest, "older").unwrap();
+    assert_eq!(app_len(&src), Some(app.len() as u64));
+    assert_eq!(app_len(&dest), None);
+    copy_app(&src, app.len() as u64, &dest, &|_| {}).unwrap();
+    assert_eq!(std::fs::read(&dest).unwrap(), app);
+    assert_eq!(app_len(&dest), None);
+    std::fs::write(&src, "abc").unwrap();
+    let abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+    assert_eq!(sha256(&src).as_deref(), Some(abc));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 #[test]
 fn updates() {
     for (a, b, want) in [
@@ -559,7 +676,7 @@ fn settings_survive_a_restart() {
     assert_eq!((b.page, b.look, b.accent, b.pinned), (Page::Convert(3), 2, 3, true));
     assert_eq!((b.theme, b.lang), (12, 5));
     // The temporary notation toggle is not kept.
-    assert_eq!(b.calc.setup, Setup { digits: a.sci.unwrap(), ..a.calc.setup });
+    assert_eq!(b.calc.setup, voidcalc::calc::Setup { digits: a.sci.unwrap(), ..a.calc.setup });
     b.click(Act::Set(Opt::Clear, 0));
     assert_eq!(b.calc.setup.angle, voidcalc::num::Angle::Rad);
     b.click(Act::Set(Opt::Clear, 0));

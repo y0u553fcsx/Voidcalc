@@ -13,6 +13,7 @@ Made by [@y0u553fcsx](https://github.com/y0u553fcsx)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1f5eff)](LICENSE)
 
 [**Download**](https://github.com/y0u553fcsx/Voidcalc/releases/latest) ·
+[Installation](#installation) ·
 [Features](#features) ·
 [Themes and languages](#themes-and-languages) ·
 [Shortcuts](#keyboard-shortcuts) ·
@@ -28,7 +29,7 @@ Made by [@y0u553fcsx](https://github.com/y0u553fcsx)
 
 voidcalc looks and works like the Windows calculator, with the functions of an fx-991ES scientific calculator inside. Start with the simple calculator and switch to scientific with one click; the calculation carries over. Expressions appear the way you write them on paper, and scientific results stay exact: `1÷√2` gives `√2/2`, not `0.7071`.
 
-It is one executable of about 2 MB, written in Rust, with nothing to install. It belongs with [Voidframe](https://github.com/y0u553fcsx/Voidframe) and [Voidreel](https://github.com/y0u553fcsx/Voidreel) and shares their look, themes and settings.
+It is written in Rust and small: the installer is under 3 MB and needs no administrator rights, and there is a portable version too. It belongs with [Voidframe](https://github.com/y0u553fcsx/Voidframe) and [Voidreel](https://github.com/y0u553fcsx/Voidreel) and shares their look, themes and settings.
 
 ## At a glance
 
@@ -38,8 +39,30 @@ It is one executable of about 2 MB, written in Rust, with nothing to install. It
 | **Converters** | 14, including currency |
 | **Themes** | 47, each light and dark |
 | **Languages** | English, العربية, 中文, Español, Français, Deutsch, Português, Русский, 日本語, Türkçe |
-| **Size** | One file, about 2 MB |
+| **Size** | 2.6 MB installer, 1.3 MB portable |
 | **Accounts, ads, tracking** | None |
+
+## Installation
+
+Download one of these from the [latest release](https://github.com/y0u553fcsx/Voidcalc/releases/latest):
+
+| File | Use it to |
+| --- | --- |
+| `voidcalc-<version>-setup.exe` | Install for your user account, with a Start menu entry and, if you want it, a desktop shortcut. No administrator rights needed. |
+| `voidcalc-<version>-portable.zip` | Run voidcalc without installing: unzip and open `voidcalc.exe`. |
+
+<div align="center">
+<img src="docs/screenshots/setup.png" width="560" alt="The voidcalc installer">
+</div>
+
+voidcalc needs 64-bit Windows 10 or 11 and no other software. To uninstall it, use **Settings › Apps** in Windows.
+
+> [!NOTE]
+> The files are not code-signed, so Windows SmartScreen may show a warning the first time. Choose **More info › Run anyway** to continue. You can check a download against `SHA256SUMS.txt` in the release with `Get-FileHash <file>`.
+
+### Updates
+
+voidcalc looks for a new version once a day and shows a dot on the menu when there is one. **Update now** in **Settings › About** downloads its installer from GitHub, checks it against the published SHA-256, installs it and opens voidcalc again. Your settings stay as they are. The portable version opens the download page instead.
 
 ## Features
 
@@ -58,7 +81,7 @@ It is one executable of about 2 MB, written in Rust, with nothing to install. It
 
 - **Converters** for currency, volume, length, weight, temperature, energy, area, speed, time, power, data, pressure, angle and fuel use.
 - **History and memory**, beside the keys when the window is wide.
-- **Update check** that tells you when a new version is out and opens the download page.
+- **Updates** that install with one click.
 - **Settings** for theme, language, angle unit, number format, decimal mark, entry style and keeping the window on top.
 
 <div align="center">
@@ -81,7 +104,7 @@ Press <kbd>Ctrl</kbd>+<kbd>,</kbd> to open the settings. Pick one of 47 themes, 
 
 ## Privacy
 
-voidcalc has no account, ads or tracking. It goes online for two things only: asking GitHub for the newest version once a day, which you can switch off in Settings › About, and downloading exchange rates when you open the currency converter. Settings, history and memory stay on your PC in `%APPDATA%\voidcalc`.
+voidcalc has no account, ads or tracking. It goes online for two things only: asking GitHub for the newest version once a day, which you can switch off in Settings › About, or downloading it when you choose to update, and downloading exchange rates when you open the currency converter. Settings, history and memory stay on your PC in `%APPDATA%\voidcalc`.
 
 ## Keyboard shortcuts
 
@@ -112,12 +135,13 @@ With [Rust](https://rustup.rs) installed:
 cargo build --release
 ```
 
-The program is `target/release/voidcalc.exe`. `cargo test` runs the test suite, and `cargo run --release --example render` regenerates the icon and screenshots. The code also builds on Linux; releases are for Windows.
+The program is `target/release/voidcalc.exe`. `python -P tools/release.py` builds the installer, the portable version and their checksums into `dist`. `cargo test` runs the test suite, and `cargo run --release --example render` regenerates the icon and screenshots. The code also builds on Linux; releases are for Windows.
 
 ## Acknowledgements
 
 - The themes come from [OpenCode](https://github.com/anomalyco/opencode) ([MIT](assets/OpenCode-LICENSE.txt)).
 - The embedded typefaces are [Inter](https://github.com/rsms/inter) ([OFL](assets/Inter-OFL.txt)) and [Noto Sans](https://github.com/notofonts) Arabic, SC and JP ([OFL](assets/Noto-OFL.txt)), reduced to the characters voidcalc uses.
+- The installer uses `rune-update` from [Rune](https://github.com/anomalyco/rune) ([MIT](assets/Rune-LICENSE.txt)).
 - Exchange rates: [Rates By Exchange Rate API](https://www.exchangerate-api.com).
 
 ## License

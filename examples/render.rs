@@ -8,9 +8,10 @@ use voidcalc::convert::Rates;
 use voidcalc::date::Date;
 use voidcalc::expr::{F, K, T};
 use voidcalc::paint::START;
+use voidcalc::setup::{Phase, Setup, SIZE};
 
-const SHOWN: [&str; 9] =
-    ["standard", "scientific", "menu", "graphing", "programmer", "length", "wide", "settings", "light"];
+const SHOWN: [&str; 10] =
+    ["standard", "scientific", "menu", "graphing", "programmer", "length", "wide", "settings", "light", "setup"];
 
 fn keys(a: &mut App, s: &str) {
     for c in s.chars() {
@@ -182,6 +183,29 @@ fn main() {
     let mut a = App::new();
     wide(&mut a);
     save(&mut a, "wide", (860.0, 640.0));
+    for (name, lang, removing, phase) in [
+        ("setup", 1, false, Phase::Ready),
+        ("setup-ar", 2, false, Phase::Ready),
+        ("setup-de", 6, false, Phase::Ready),
+        ("setup-work", 1, false, Phase::Working("Copying voidcalc…", 0.62)),
+        ("setup-done", 1, false, Phase::Done),
+        ("setup-remove", 1, true, Phase::Ready),
+        ("setup-removed", 1, true, Phase::Done),
+        ("setup-failed", 1, false, Phase::Failed("voidcalc is still open. Close it and try again.".into())),
+    ] {
+        let mut a = App::new();
+        (a.look, a.lang) = (1, lang);
+        a.setup = Some(Setup {
+            removing,
+            update: false,
+            auto: false,
+            desktop: true,
+            purge: false,
+            root: r"C:\Users\you\AppData\Local\Programs\voidcalc".into(),
+            phase,
+        });
+        save(&mut a, name, SIZE);
+    }
     let mut b = App::new();
     b.look = 1;
     b.go(Page::Settings);

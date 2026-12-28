@@ -18,12 +18,15 @@ pub mod eval;
 pub mod expr;
 pub mod graph;
 pub mod input;
+#[cfg(windows)]
+pub mod install;
 pub mod lang;
 pub mod num;
 pub mod paint;
 pub mod stat;
 pub mod tables;
 pub mod settings;
+pub mod setup;
 pub mod themes;
 pub mod typeset;
 pub mod update;

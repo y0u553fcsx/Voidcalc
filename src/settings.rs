@@ -28,9 +28,9 @@ pub fn found(i: usize, search: &str) -> bool {
 }
 
 /// The control at the end of a setting.
-enum Ctl<'a> {
+pub(crate) enum Ctl<'a> {
     Choice(Vec<(&'a str, Act)>, usize),
-    Switch(Opt, bool),
+    Switch(Act, bool),
     Button(&'a str, Act, Look),
     Accents,
 }
@@ -150,7 +150,7 @@ impl Painter<'_, '_> {
     }
 
     /// A card of settings separated by hairlines. Controls that do not fit go underneath.
-    fn group(&mut self, r: Rect, y: f32, rows: Vec<Row>) -> f32 {
+    pub(crate) fn group(&mut self, r: Rect, y: f32, rows: Vec<Row>) -> f32 {
         const PAD: f32 = 16.0;
         let th = self.a.th;
         let inner = r.w - 2.0 * PAD;
@@ -193,7 +193,7 @@ impl Painter<'_, '_> {
             };
             match ctl {
                 Ctl::Choice(v, sel) => self.segments(b, v, *sel),
-                Ctl::Switch(o, on) => self.switch(b, Act::Set(*o, !*on as u8), *on),
+                Ctl::Switch(act, on) => self.switch(b, *act, *on),
                 Ctl::Button(s, act, look) => {
                     let b = rect(b.x, b.y, cw, b.h);
                     let c = self.button(b, *act, *look, true);
@@ -312,7 +312,7 @@ impl Painter<'_, '_> {
         let clear = if app.sure { (t("Click again"), Look::Accent) } else { (t("Clear"), Look::Number) };
         y = self.heading(t("General"), "", r, y);
         y = self.group(r, y, vec![
-            (t("Always on top"), t("Stay above other windows"), Ctl::Switch(Opt::Pin, app.pinned)),
+            (t("Always on top"), t("Stay above other windows"), Ctl::Switch(set(Opt::Pin, !app.pinned as u8), app.pinned)),
             (
                 t("Angle unit"),
                 t("Used by sin, cos and tan"),
@@ -371,7 +371,7 @@ impl Painter<'_, '_> {
             (
                 t("Frequency column"),
                 t("How often each value occurs in statistics"),
-                Ctl::Switch(Opt::Freq, s.freq),
+                Ctl::Switch(set(Opt::Freq, !s.freq as u8), s.freq),
             ),
         ]);
         y = self.heading(t("Numbers"), "", r, y);
@@ -441,24 +441,31 @@ impl Painter<'_, '_> {
             Update::Current => t("You have the latest version.").into(),
             Update::Failed => t("Couldn't check for updates. Is this PC online?").into(),
             Update::Ready(v) => tf("Version {v} is available.", &[("v", v)]),
+            Update::Downloading(n) => tf("Downloading… {n}%", &[("n", &n.to_string())]),
+            Update::Installing => t("Installing the update…").into(),
+            Update::DownloadFailed(_) => t("Couldn't download the update.").into(),
         };
         if !state.is_empty() {
             line(self, false, &state, 13.0, th.text);
         }
         let (s, act, look) = match app.update {
+            Update::DownloadFailed(_) => (t("Try again"), Act::GetUpdate, Look::Primary),
+            Update::Ready(_) | Update::Downloading(_) | Update::Installing if app.can_install => {
+                (t("Update now"), Act::GetUpdate, Look::Primary)
+            }
             Update::Ready(_) => (t("Open the download page"), Act::GetUpdate, Look::Primary),
             _ => (t("Check for updates"), Act::CheckUpdate, Look::Number),
         };
         y += 6.0;
-        let w = self.a.t.width(false, s, 13.0) + 32.0;
+        let w = self.a.t.width(true, s, 13.0) + 32.0;
         let b = rect(r.mid().0 - w / 2.0, y, w, 34.0);
-        let c = self.button(b, act, look, app.update != Update::Checking);
-        self.a.center(false, s, 13.0, b, c);
+        let c = self.button(b, act, look, !app.updating());
+        self.a.center(look == Look::Primary, s, 13.0, b, c);
         y += 58.0;
         y = self.group(r, y, vec![(
             t("Check for updates every day"),
             t("Asks GitHub for the newest version"),
-            Ctl::Switch(Opt::Updates, app.auto_update),
+            Ctl::Switch(Act::Set(Opt::Updates, !app.auto_update as u8), app.auto_update),
         )]);
         for (s, c) in [
             (t("Made with Rust"), th.dim),

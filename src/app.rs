@@ -3,6 +3,7 @@
 use crate::art::{Rect, Theme, Type, ACCENTS};
 use crate::lang::{self, LANGS};
 use crate::settings::{self, TABS};
+use crate::setup::{Do, Setup};
 use crate::themes::THEMES;
 use crate::calc::*;
 use crate::convert::{self, Rates, CATEGORIES, TEMPERATURE};
@@ -186,6 +187,8 @@ pub enum Act {
     Min,
     Max,
     Close,
+    /// In the setup window.
+    Setup(Do),
 }
 
 /// Keys without a character.
@@ -214,6 +217,9 @@ pub enum Effect {
     Check,
     /// Open the download page in the browser.
     OpenDownload,
+    /// Download the setup file of this version and run it.
+    Install(String),
+    Setup(Do),
     Look,
     Min,
     Max,
@@ -309,6 +315,10 @@ pub struct App {
     pub(crate) nav: bool,
     pub system_lang: usize,
     pub maximized: bool,
+    /// This is the installed copy, which can update itself.
+    pub can_install: bool,
+    /// Set when this is the setup window instead of the calculator.
+    pub setup: Option<Setup>,
     pub system_dark: bool,
     pub pinned: bool,
     /// "Clear everything" was clicked once.
@@ -372,6 +382,8 @@ impl App {
             nav: false,
             system_lang: 0,
             maximized: false,
+            can_install: false,
+            setup: None,
             system_dark: true,
             pinned: false,
             sure: false,
@@ -418,7 +430,7 @@ impl App {
     }
     /// Whether a text cursor is blinking somewhere.
     pub fn editing(&self) -> bool {
-        self.page == Page::Graphing || self.page.mode().is_some() && self.calc.editing()
+        self.setup.is_none() && (self.page == Page::Graphing || self.page.mode().is_some() && self.calc.editing())
     }
 
     // --------------------------------------------------------------- pages
@@ -476,8 +488,12 @@ impl App {
             self.check_update();
         }
     }
+    /// A check or an update is on its way.
+    pub fn updating(&self) -> bool {
+        matches!(self.update, Update::Checking | Update::Downloading(_) | Update::Installing)
+    }
     fn check_update(&mut self) {
-        if self.update != Update::Checking {
+        if !self.updating() {
             self.update = Update::Checking;
             self.effects.push(Effect::Check);
         }
@@ -686,7 +702,19 @@ impl App {
             }
             Refresh => self.refresh(),
             CheckUpdate => self.check_update(),
-            GetUpdate => self.effects.push(Effect::OpenDownload),
+            GetUpdate => match &self.update {
+                Update::Ready(v) | Update::DownloadFailed(v) if self.can_install => {
+                    self.effects.push(Effect::Install(v.clone()));
+                    self.update = Update::Downloading(0);
+                }
+                Update::Downloading(_) | Update::Installing => {}
+                _ => self.effects.push(Effect::OpenDownload),
+            },
+            Setup(what) => {
+                if self.setup.as_mut().is_some_and(|s| s.click(what)) {
+                    self.effects.push(Effect::Setup(what));
+                }
+            }
             DateMode(add) => self.dates.add = add,
             Day(n) => {
                 self.dates.from[self.choosing] = Date::from_number(n);
@@ -708,6 +736,8 @@ impl App {
             Caption => {}
             Min => self.effects.push(Effect::Min),
             Max => self.effects.push(Effect::Max),
+            // Half an install is worse than waiting for it.
+            Close if self.setup.as_ref().is_some_and(|s| s.busy()) => {}
             Close => self.effects.push(Effect::Close),
         }
     }
@@ -944,7 +974,7 @@ impl App {
 
     /// A typed character.
     pub fn typed(&mut self, ch: char) {
-        if self.drawer || self.popup.is_some() {
+        if self.setup.is_some() || self.drawer || self.popup.is_some() {
             return;
         }
         self.sure = false;
@@ -1014,6 +1044,13 @@ impl App {
     }
 
     pub fn nav(&mut self, n: Nav, shift: bool) {
+        if let Some(s) = &self.setup {
+            return match n {
+                Nav::Enter => self.act(s.main_act()),
+                Nav::Escape => self.act(Act::Close),
+                _ => {}
+            };
+        }
         self.sure = false;
         self.down = Act::None;
         if n == Nav::Escape && (self.drawer || self.popup.is_some() || self.side) {
@@ -1111,6 +1148,9 @@ impl App {
 
     /// Alt with a digit: the first pages, as in the Windows calculator.
     pub fn alt(&mut self, ch: char) {
+        if self.setup.is_some() {
+            return;
+        }
         if let Some(d @ 1..=5) = ch.to_digit(10) {
             self.go(PAGES[d as usize - 1].0);
             self.after();
@@ -1118,6 +1158,9 @@ impl App {
     }
     /// Ctrl shortcuts apart from the clipboard.
     pub fn ctrl(&mut self, ch: char) {
+        if self.setup.is_some() {
+            return;
+        }
         match ch {
             ',' if self.page == Page::Settings => return self.act(Act::Back),
             ',' => return self.go(Page::Settings),
@@ -1180,6 +1223,9 @@ impl App {
     }
 
     pub fn copy_text(&self) -> Option<String> {
+        if self.setup.is_some() {
+            return None;
+        }
         match self.page {
             Page::Date => Some(self.date_result().join("\n")),
             Page::Convert(c) => {
@@ -1191,6 +1237,9 @@ impl App {
         }
     }
     pub fn paste(&mut self, s: &str) {
+        if self.setup.is_some() {
+            return;
+        }
         if self.page.mode().is_some() {
             self.resume();
             self.calc.paste(s);
@@ -1249,7 +1298,7 @@ impl App {
             None => format!("{:e}", n.v),
         };
         out += &format!("updates {}\nchecked {}\n", self.auto_update as u8, self.checked);
-        if let Update::Ready(v) = &self.update {
+        if let Update::Ready(v) | Update::DownloadFailed(v) = &self.update {
             out += &format!("found {v}\n");
         }
         for m in &self.memory {

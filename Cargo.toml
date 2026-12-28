@@ -1,6 +1,6 @@
 [package]
 name = "voidcalc"
-version = "0.3.0"
+version = "0.3.1"
 edition = "2021"
 authors = ["Youssef (y0u553fcsx)"]
 description = "A modern, fast calculator, from simple to fx-991ES-style scientific, built with Rust."
@@ -14,6 +14,11 @@ softbuffer = "0.4"
 tiny-skia = "0.11"
 fontdue = "0.9"
 arboard = { version = "3", default-features = false }
+
+# The setup window's folder picker, and the installer that voidframe and voidreel use too.
+[target.'cfg(windows)'.dependencies]
+rfd = { version = "0.15", default-features = false }
+rune-update = { git = "https://github.com/anomalyco/rune", rev = "fe9b5cfd5409a32d66958d3ecad4645197ae2c75", default-features = false, features = ["win-install"] }
 
 [target.'cfg(windows)'.build-dependencies]
 winresource = "0.1"

@@ -13,6 +13,7 @@ use crate::expr::{F, K, T};
 use crate::graph::{self, Graph, FUNCTIONS};
 use crate::lang::{self, t, tf};
 use crate::num::Angle;
+use crate::setup;
 use crate::tables::{conversion_label, CONSTANTS};
 use crate::typeset::{row, text, var_name, Style};
 use crate::update::Update;
@@ -64,7 +65,8 @@ impl App {
     /// Draw at `w` × `h` pixels, `scale` pixels per unit.
     pub fn paint(&mut self, blink: bool, w: u32, h: u32, scale: f32) -> Option<Pixmap> {
         let mut px = Pixmap::new(w, h)?;
-        let k = scale.min(w as f32 / MIN.0).min(h as f32 / MIN.1).max(0.01);
+        let min = if self.setup.is_some() { setup::SIZE } else { MIN };
+        let k = scale.min(w as f32 / min.0).min(h as f32 / min.1).max(0.01);
         let th = self.colours();
         lang::set(self.language());
         let mut t = self.t.take().unwrap_or_default();
@@ -98,6 +100,9 @@ impl Painter<'_, '_> {
         let th = self.a.th;
         self.a.fill(rect(0.0, 0.0, w, h), 0.0, th.back, 1.0);
         let app = self.app;
+        if let Some(s) = &app.setup {
+            return self.setup(s, w, h);
+        }
         let wide = w >= WIDE && app.page.has_side();
         let panel = rect(GUTTER, HEAD, w - 2.0 * GUTTER, h - HEAD - GUTTER);
         self.a.fill(panel, 10.0, th.panel, 1.0);
@@ -298,10 +303,10 @@ impl Painter<'_, '_> {
         self.button(b, act, Look::Flat, true);
         self.a.icon(icon, b.mid().0, b.mid().1, 16.0, if on { th.accent } else { th.dim });
     }
-    fn titlebar(&mut self, w: f32, docked: bool) {
+    /// Minimize, maximize and close. Returns where they begin.
+    pub fn captions(&mut self, w: f32) -> f32 {
         let app = self.app;
         let th = self.a.th;
-        self.hit(rect(0.0, 0.0, w, HEAD), Act::Caption);
         let mut x = w;
         let max = if app.maximized { "restore" } else { "max" };
         for (icon, act) in [("close", Act::Close), (max, Act::Max), ("min", Act::Min)] {
@@ -316,6 +321,13 @@ impl Painter<'_, '_> {
             }
             self.a.icon(icon, b.mid().0, b.mid().1, 14.0, c);
         }
+        x
+    }
+    fn titlebar(&mut self, w: f32, docked: bool) {
+        let app = self.app;
+        let th = self.a.th;
+        self.hit(rect(0.0, 0.0, w, HEAD), Act::Caption);
+        let mut x = self.captions(w);
         let roomy = w >= 600.0;
         x -= 34.0;
         let settings = app.page == Page::Settings;

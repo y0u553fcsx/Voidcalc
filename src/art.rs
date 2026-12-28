@@ -253,6 +253,20 @@ impl<'a> Art<'a> {
         let paint = Paint { shader: Shader::SolidColor(rgba(c, a)), anti_alias: true, ..Default::default() };
         self.px.fill_path(&p, &paint, FillRule::Winding, self.at(), None);
     }
+    /// Light around a point that fades out at `radius`.
+    pub fn glow(&mut self, x: f32, y: f32, radius: f32, c: Rgb, a: f32) {
+        let x = self.mirror.map_or(x, |m| m - x);
+        let at = |a: f32| Color::from_rgba8(c[0], c[1], c[2], (a * 255.0) as u8);
+        let stops = [(0.0, 1.0), (0.3, 0.75), (0.6, 0.28), (0.8, 0.08), (1.0, 0.0)];
+        let stops = stops.map(|(p, k)| GradientStop::new(p, at(a * k))).to_vec();
+        let mid = Point::from_xy(x, y);
+        let shader = RadialGradient::new(mid, mid, radius, stops, SpreadMode::Pad, Transform::identity());
+        let area = tiny_skia::Rect::from_xywh(x - radius, y - radius, 2.0 * radius, 2.0 * radius);
+        if let (Some(shader), Some(area)) = (shader, area) {
+            let paint = Paint { shader, ..Paint::default() };
+            self.px.fill_rect(area, &paint, self.at(), None);
+        }
+    }
     pub fn frame(&mut self, r: Rect, q: f32, c: Rgb, a: f32, w: f32) {
         if let Some(p) = round_rect(self.place(r), q) {
             self.stroke(&p, c, a, w);
